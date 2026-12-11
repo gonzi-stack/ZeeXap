@@ -146,6 +146,22 @@ pub fn clean_stale_runtime(report: &mut RepairReport, supervisor: &Supervisor) {
         }
     }
 
+    let stack = match supervisor.stack() {
+        Some(stack) => stack,
+        None => return,
+    };
+
+    for dump in ["mysqld.dmp", "mysqld.err"] {
+        let path = stack.mysql_data.join(dump);
+        if !path.is_file() {
+            continue;
+        }
+
+        if fsutil::remove_if_exists(&path).is_ok() {
+            removed.push(dump.to_string());
+        }
+    }
+
     let status = match removed.is_empty() {
         true => RepairStatus::Ok,
         false => RepairStatus::Fixed,
@@ -156,7 +172,7 @@ pub fn clean_stale_runtime(report: &mut RepairReport, supervisor: &Supervisor) {
         false => format!("eliminados: {}", removed.join(", ")),
     };
 
-    report.push("Bloqueos y archivos temporales", status, detail);
+    report.push("Bloqueos y volcados de fallos", status, detail);
 }
 
 pub fn check_ports(report: &mut RepairReport, supervisor: &Supervisor) {

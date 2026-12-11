@@ -115,7 +115,7 @@ fn describe(confirm: &Confirm) -> Description {
         Confirm::StopAll => Description {
             title: "Detener todos los servicios",
             body: String::from(
-                "Apache, la base de datos y PHP dejaran de responder. Los datos ya guardados no se pierden.",
+                "Apache, la base de datos y PHP dejaran de responder. Los datos ya guardados no se pierden. Los procesos que zeexap no inicio, como los de XAMPP, se dejan intactos.",
             ),
             accept: "Detener todo",
             danger: true,
@@ -133,7 +133,7 @@ fn describe(confirm: &Confirm) -> Description {
         Confirm::ExitAll => Description {
             title: "Salir y detener todo",
             body: String::from(
-                "Se detendran todos los servicios y la aplicacion se cerrara.",
+                "Se detendran los servicios que zeexap inicio y la aplicacion se cerrara. Los procesos de otras instalaciones, como XAMPP, siguen activos.",
             ),
             accept: "Salir",
             danger: true,

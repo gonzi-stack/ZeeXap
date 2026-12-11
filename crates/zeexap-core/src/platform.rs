@@ -164,8 +164,125 @@ pub fn pid_alive(pid: u32) -> bool {
     }
 }
 
-pub fn pid_on_port(port: u16) -> Option<u32> {
+pub fn listening_port_of(pid: u32) -> Option<u16> {
     #[cfg(windows)]
+    {
+        let args = vec![String::from("-ano"), String::from("-p"), String::from("tcp")];
+        let output = run_output(Path::new("netstat"), &args, None).ok()?;
+        let text = String::from_utf8_lossy(&output.stdout);
+
+        for line in text.lines() {
+            if !line.contains("LISTENING") {
+                continue;
+            }
+
+            let owner = line.split_whitespace().last()?.parse::<u32>().ok()?;
+            if owner != pid {
+                continue;
+            }
+
+            let local = line.split_whitespace().nth(1)?;
+            let port = local.rsplit(':').next()?.parse::<u16>().ok()?;
+            return Some(port);
+        }
+
+        return None;
+    }
+
+    #[cfg(unix)]
+    {
+        let args = vec![String::from("-ltnp")];
+        let output = run_output(Path::new("ss"), &args, None).ok()?;
+        let text = String::from_utf8_lossy(&output.stdout);
+        let needle = format!("pid={pid},");
+
+        for line in text.lines() {
+            if !line.contains(&needle) {
+                continue;
+            }
+
+            let local = line.split_whitespace().nth(3)?;
+            let port = local.rsplit(':').next()?.parse::<u16>().ok()?;
+            return Some(port);
+        }
+
+        None
+    }
+}
+
+pub fn processes_with_executable(image_name: &str, target: &Path) -> Vec<u32> {
+    let expected = target.to_string_lossy().to_lowercase().replace('/', "\\");
+
+    #[cfg(windows)]
+    {
+        let script = format!(
+            "Get-CimInstance Win32_Process -Filter \"name='{image_name}'\" | ForEach-Object {{ \"$($_.ProcessId)|$($_.ExecutablePath)\" }}"
+        );
+        let args = vec![
+            String::from("-NoProfile"),
+            String::from("-NonInteractive"),
+            String::from("-Command"),
+            script,
+        ];
+
+        let output = match run_output(Path::new("powershell"), &args, None) {
+            Ok(output) => output,
+            Err(_) => return Vec::new(),
+        };
+
+        return parse_process_list(&String::from_utf8_lossy(&output.stdout), &expected);
+    }
+
+    #[cfg(unix)]
+    {
+        let args = vec![String::from("-eo"), String::from("pid=,args=")];
+        let output = match run_output(Path::new("ps"), &args, None) {
+            Ok(output) => output,
+            Err(_) => return Vec::new(),
+        };
+
+        let text = String::from_utf8_lossy(&output.stdout);
+        let mut pids = Vec::new();
+        for line in text.lines() {
+            let mut parts = line.split_whitespace();
+            let pid = match parts.next().and_then(|value| value.parse::<u32>().ok()) {
+                Some(pid) => pid,
+                None => continue,
+            };
+
+            if !line.contains(&expected) {
+                continue;
+            }
+
+            pids.push(pid);
+        }
+
+        pids
+    }
+}
+
+#[cfg(windows)]
+fn parse_process_list(text: &str, expected_path: &str) -> Vec<u32> {
+    let mut pids = Vec::new();
+    for line in text.lines() {
+        let mut parts = line.splitn(2, '|');
+        let pid = match parts.next().and_then(|value| value.trim().parse::<u32>().ok()) {
+            Some(pid) => pid,
+            None => continue,
+        };
+
+        let executable = parts.next().unwrap_or_default().trim().to_lowercase().replace('/', "\\");
+        if executable != expected_path {
+            continue;
+        }
+
+        pids.push(pid);
+    }
+
+    pids
+}
+
+pub fn pid_on_port(port: u16) -> Option<u32> {    #[cfg(windows)]
     {
         return parse_pid_from_netstat(port);
     }

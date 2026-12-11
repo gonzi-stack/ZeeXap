@@ -61,7 +61,7 @@ fn service_panel(ui: &mut egui::Ui, view: &mut AppView, id: ServiceId, actions: 
             ui.add_space(6.0);
             widgets::notice_box(
                 ui,
-                "Proceso detectado de una sesion anterior; puedes detenerlo desde aqui.",
+                "Proceso activo fuera de zeexap, por ejemplo iniciado por XAMPP. Puedes detenerlo desde aqui y zeexap no lo reiniciara solo.",
                 theme::WARN,
             );
         }

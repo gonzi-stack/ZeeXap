@@ -1,3 +1,4 @@
+pub mod external;
 pub mod launch;
 pub mod status;
 
@@ -15,6 +16,7 @@ use crate::state::PersistedState;
 use crate::PORT_SEARCH_SPAN;
 
 use launch::{build_spec, initialize_mysql};
+use status::failure_reason_from_logs;
 
 const STARTUP_GRACE: Duration = Duration::from_secs(60);
 const PORT_MISSING_GRACE: Duration = Duration::from_secs(10);
@@ -82,6 +84,7 @@ impl Supervisor {
         };
 
         supervisor.adopt_persisted();
+        supervisor.adopt_external_mysql();
         supervisor
     }
 
@@ -188,12 +191,24 @@ impl Supervisor {
     pub fn stop_all(&mut self) -> Vec<(ServiceId, String)> {
         let mut failures = Vec::new();
         for id in [ServiceId::Apache, ServiceId::Php, ServiceId::Mysql] {
+            if self.slot_is_external(id) {
+                continue;
+            }
+
             if let Err(error) = self.stop(id) {
                 failures.push((id, error.to_string()));
             }
         }
 
         failures
+    }
+
+    pub fn external_services(&self) -> Vec<ServiceId> {
+        ServiceId::ALL
+            .into_iter()
+            .filter(|id| self.slot_is_external(*id))
+            .filter(|id| self.slot_is_active(*id))
+            .collect()
     }
 
     pub fn restart(&mut self, id: ServiceId) -> Result<()> {
@@ -214,6 +229,7 @@ impl Supervisor {
 
         let configs = self.ensure_configs()?;
         if id == ServiceId::Mysql {
+            self.ensure_mysql_not_duplicated()?;
             initialize_mysql(&stack)?;
         }
 
@@ -357,10 +373,14 @@ impl Supervisor {
             return;
         }
 
-        let exited = match external {
-            true => true,
-            false => self.process_exited(id),
-        };
+        if external {
+            self.state.remove(id);
+            self.save_state();
+            self.mark_stopped(id);
+            return;
+        }
+
+        let exited = self.process_exited(id);
 
         let missing_since = match self.slots.get(&id).and_then(|slot| slot.port_missing_since) {
             Some(since) => since,
@@ -434,21 +454,7 @@ impl Supervisor {
     }
 
     fn failure_reason(&self, id: ServiceId, port: u16) -> String {
-        let log_lines = self.log_tail(id);
-        let relevant: Vec<String> = log_lines
-            .into_iter()
-            .filter(|line| !line.trim().is_empty())
-            .rev()
-            .take(6)
-            .collect();
-
-        if relevant.is_empty() {
-            return format!("no respondio en el puerto {port}");
-        }
-
-        let mut message = format!("no respondio en el puerto {port}: ");
-        message.push_str(&relevant.join(" | "));
-        message
+        failure_reason_from_logs(&self.log_tail(id), port)
     }
 
     fn mark_running(&mut self, id: ServiceId) {

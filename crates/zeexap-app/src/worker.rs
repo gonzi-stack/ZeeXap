@@ -92,6 +92,7 @@ impl Worker {
             Command::StopAll => self.with_busy(String::from("Deteniendo servicios"), |worker| {
                 let failures = worker.supervisor.stop_all();
                 worker.report_batch(failures, String::from("Todos los servicios se detuvieron"));
+                worker.notify_external_left();
             }),
             Command::Refresh => {
                 self.reload_stack_if_needed();
@@ -146,6 +147,7 @@ impl Worker {
             Command::Shutdown => {
                 self.notify(Notice::info("Deteniendo servicios antes de salir"));
                 self.supervisor.stop_all();
+                self.notify_external_left();
                 self.supervisor.save_state();
                 Control::Shutdown
             }
@@ -365,6 +367,23 @@ impl Worker {
 
         self.log.info("iniciando respaldo automatico");
         self.create_backup(true);
+    }
+
+    fn notify_external_left(&mut self) {
+        let external = self.supervisor.external_services();
+        if external.is_empty() {
+            return;
+        }
+
+        let names = external
+            .iter()
+            .map(|id| id.label())
+            .collect::<Vec<&str>>()
+            .join(", ");
+
+        self.notify(Notice::info(format!(
+            "{names} sigue activo porque lo inicio otro programa"
+        )));
     }
 
     fn notify(&mut self, notice: Notice) {

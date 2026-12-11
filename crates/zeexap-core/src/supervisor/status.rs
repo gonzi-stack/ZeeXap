@@ -9,6 +9,55 @@ use super::Supervisor;
 
 const LOG_TAIL_LINES: usize = 60;
 
+const CRASH_NOISE: [&str; 11] = [
+    "minidump written",
+    "writing a core file",
+    "the manual page at",
+    "information that should help",
+    "trying to get some variables",
+    "some pointers may be invalid",
+    "connection id",
+    "optimizer switch",
+    "full-stack-trace",
+    "status: not_killed",
+    "aborting",
+];
+
+pub(crate) fn failure_reason_from_logs(lines: &[String], port: u16) -> String {
+    let relevant: Vec<String> = lines
+        .iter()
+        .map(|line| line.trim().to_string())
+        .filter(|line| !line.is_empty() && !is_crash_noise(line))
+        .collect();
+
+    let errors: Vec<String> = relevant
+        .iter()
+        .filter(|line| line.to_lowercase().contains("error"))
+        .cloned()
+        .collect();
+
+    let mut picks: Vec<String> = match errors.is_empty() {
+        true => relevant.iter().rev().take(3).cloned().collect(),
+        false => errors.iter().rev().take(3).cloned().collect(),
+    };
+
+    if picks.is_empty() {
+        return format!("no respondio en el puerto {port}");
+    }
+
+    picks.reverse();
+    format!("no respondio en el puerto {port}: {}", picks.join(" | "))
+}
+
+fn is_crash_noise(line: &str) -> bool {
+    let lower = line.to_lowercase();
+    if lower.contains(".dll!") {
+        return true;
+    }
+
+    CRASH_NOISE.iter().any(|needle| lower.contains(needle))
+}
+
 impl Supervisor {
     pub fn effective_port(&self, id: ServiceId) -> u16 {
         match self.slots.get(&id) {
@@ -122,6 +171,13 @@ impl Supervisor {
             .unwrap_or(false)
     }
 
+    pub(crate) fn slot_is_external(&self, id: ServiceId) -> bool {
+        self.slots
+            .get(&id)
+            .map(|slot| slot.external)
+            .unwrap_or(false)
+    }
+
     pub(crate) fn is_running(&self, id: ServiceId) -> bool {
         self.slots
             .get(&id)
@@ -146,5 +202,45 @@ impl Supervisor {
             ServiceId::Mysql => stack.mysql_exe.is_file(),
             ServiceId::Php => stack.php_exe.as_ref().map(|exe| exe.is_file()).unwrap_or(false),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn lines(values: &[&str]) -> Vec<String> {
+        values.iter().map(|value| value.to_string()).collect()
+    }
+
+    #[test]
+    fn keeps_real_error_and_drops_crash_noise() {
+        let log = lines(&[
+            "2026-12-11 19:27:26 0 [ERROR] InnoDB: Unable to lock ./ibdata1 error: 13",
+            "Minidump written to C:\\xampp\\mysql\\data\\mysqld.dmp",
+            "Writing a core file at C:\\xampp\\mysql\\data",
+            "ntdll.dll!RtlUserThreadStart()",
+        ]);
+
+        let reason = failure_reason_from_logs(&log, 3307);
+        assert!(reason.contains("Unable to lock"));
+        assert!(!reason.contains("Minidump"));
+        assert!(!reason.contains("dll!"));
+    }
+
+    #[test]
+    fn falls_back_to_port_when_only_noise() {
+        let log = lines(&["Minidump written to file", "KERNEL32.DLL!BaseThreadInitThunk()"]);
+        assert_eq!(
+            failure_reason_from_logs(&log, 3307),
+            "no respondio en el puerto 3307"
+        );
+    }
+
+    #[test]
+    fn falls_back_to_last_lines_without_errors() {
+        let log = lines(&["st line", "second line", "third line"]);
+        let reason = failure_reason_from_logs(&log, 9000);
+        assert!(reason.contains("third line"));
     }
 }
