@@ -39,8 +39,14 @@ fn main() -> eframe::Result<()> {
 
     let settings = Settings::load(&paths.settings_file());
 
-    if std::env::args().any(|argument| argument == "--diagnostico") {
+    let arguments: Vec<String> = std::env::args().collect();
+
+    if arguments.iter().any(|argument| argument == "--diagnostico") {
         std::process::exit(diagnose::run(&paths, &settings));
+    }
+
+    if arguments.iter().any(|argument| argument == "--preparar-phpmyadmin") {
+        std::process::exit(diagnose::prepare_phpmyadmin(&paths, &settings));
     }
 
     let window_title = format!("zeexap {}", zeexap_core::APP_VERSION);

@@ -315,9 +315,29 @@ impl Worker {
             None => return,
         };
 
+        self.prepare_phpmyadmin();
+
         match platform::open_target(&url) {
             Ok(()) => self.console_info(format!("Abriendo {url}")),
             Err(error) => self.console_error(format!("No pude abrir el navegador: {error}")),
+        }
+    }
+
+    fn prepare_phpmyadmin(&mut self) {
+        let stack = match self.supervisor.stack() {
+            Some(stack) => stack.clone(),
+            None => return,
+        };
+
+        if !phpmyadmin::declares_control_user(&stack) {
+            return;
+        }
+
+        let port = self.supervisor.effective_port(ServiceId::Mysql);
+        match phpmyadmin::ensure_control_user(&stack, port) {
+            Ok(true) => self.console_ok("Usuario interno de phpMyAdmin preparado"),
+            Ok(false) => {}
+            Err(error) => self.console_warn(format!("phpMyAdmin usara modo basico: {error}")),
         }
     }
 

@@ -5,6 +5,34 @@ use zeexap_core::supervisor::Supervisor;
 
 const REPORT_FILE: &str = "diagnostico.txt";
 
+pub fn prepare_phpmyadmin(paths: &AppPaths, settings: &Settings) -> i32 {
+    let stack = match StackLayout::detect(settings.stack_root.as_deref()) {
+        Some(stack) => stack,
+        None => {
+            println!("no hay instalacion detectada");
+            return 1;
+        }
+    };
+
+    let supervisor = Supervisor::new(paths.clone(), settings.clone());
+    let port = supervisor.effective_port(zeexap_core::service::ServiceId::Mysql);
+
+    match zeexap_core::phpmyadmin::ensure_control_user(&stack, port) {
+        Ok(true) => {
+            println!("usuario interno de phpMyAdmin preparado");
+            0
+        }
+        Ok(false) => {
+            println!("la configuracion de phpMyAdmin no usa usuario interno");
+            0
+        }
+        Err(error) => {
+            println!("error: {error}");
+            1
+        }
+    }
+}
+
 pub fn run(paths: &AppPaths, settings: &Settings) -> i32 {
     let report = build_report(paths, settings);
     println!("{report}");
