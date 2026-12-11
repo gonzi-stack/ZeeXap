@@ -128,6 +128,7 @@ pub struct StackLayout {
     pub mysql_check: Option<PathBuf>,
     pub mysql_install: Option<PathBuf>,
     pub mysql_config: Option<PathBuf>,
+    pub mysql_config_port: Option<u16>,
     pub php_exe: Option<PathBuf>,
     pub php_ini: Option<PathBuf>,
     pub php_module: Option<PhpModule>,
@@ -145,6 +146,7 @@ impl StackLayout {
         let php_exe = first_existing(root, &PHP_RELATIVE);
         let php_module = detect_php_module(&php_exe);
         let mysql_config = crate::mysql_ini::find_config(&mysql_root);
+        let mysql_config_port = mysql_config_port(mysql_config.as_deref());
         let mysql_data = resolve_mysql_datadir(&mysql_root, mysql_config.as_deref());
 
         Some(Self {
@@ -159,6 +161,7 @@ impl StackLayout {
             mysql_exe,
             mysql_root,
             mysql_config,
+            mysql_config_port,
             php_ini: php_exe
                 .as_ref()
                 .and_then(|exe| exe.parent())
@@ -280,6 +283,11 @@ fn probe_install_tool(mysql_root: &Path) -> Option<PathBuf> {
     ];
 
     candidates.into_iter().find(|path| path.is_file())
+}
+
+fn mysql_config_port(config: Option<&Path>) -> Option<u16> {
+    let text = fsutil::read_text_optional(config?)?;
+    crate::mysql_ini::parse_port(&text)
 }
 
 fn resolve_mysql_datadir(mysql_root: &Path, config: Option<&Path>) -> PathBuf {

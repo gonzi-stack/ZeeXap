@@ -94,6 +94,9 @@ fn ports_card(ui: &mut egui::Ui, view: &mut AppView) {
                         .changed();
                     if changed {
                         view.draft.set_port(id, port);
+                        if id == ServiceId::Mysql {
+                            view.draft.mysql_port_custom = true;
+                        }
                         view.settings_dirty = true;
                     }
                     widgets::muted(ui, &format!("actual {}", view.snapshot.status(id).map(|status| status.port).unwrap_or(port)));

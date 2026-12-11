@@ -29,6 +29,51 @@ pub fn parse_datadir(text: &str, mysql_root: &Path) -> Option<PathBuf> {
     Some(mysql_root.join(raw))
 }
 
+pub fn parse_port(text: &str) -> Option<u16> {
+    let value = parse_section_value(text, "mysqld", "port")?;
+    value.trim().parse::<u16>().ok()
+}
+
+pub fn parse_section_value(text: &str, section: &str, key: &str) -> Option<String> {
+    let mut current = String::new();
+    let mut found: Option<String> = None;
+
+    for line in text.lines() {
+        let trimmed = line.trim();
+        if trimmed.is_empty() || trimmed.starts_with('#') || trimmed.starts_with(';') {
+            continue;
+        }
+
+        if trimmed.starts_with('[') {
+            current = trimmed
+                .trim_start_matches('[')
+                .trim_end_matches(']')
+                .trim()
+                .to_lowercase();
+            continue;
+        }
+
+        if current != section.to_lowercase() {
+            continue;
+        }
+
+        let (name, value) = match trimmed.split_once('=') {
+            Some(parts) => parts,
+            None => continue,
+        };
+
+        if !name.trim().eq_ignore_ascii_case(key) {
+            continue;
+        }
+
+        if let Some(parsed) = clean_value(value) {
+            found = Some(parsed);
+        }
+    }
+
+    found
+}
+
 pub fn parse_value(text: &str, key: &str) -> Option<String> {
     find_value(text, key, false)
 }
@@ -168,5 +213,23 @@ innodb_log_file_size=5M
     #[test]
     fn missing_key_returns_none() {
         assert!(parse_value("[mysqld]\nport=3306\n", "datadir").is_none());
+    }
+
+    #[test]
+    fn reads_port_from_mysqld_section() {
+        let text = "[client]\nport=3307\n\n[mysqld]\nport=3306\n";
+        assert_eq!(parse_port(text), Some(3306));
+    }
+
+    #[test]
+    fn ignores_port_outside_mysqld_section() {
+        let text = "[client]\nport=3307\n";
+        assert_eq!(parse_port(text), None);
+    }
+
+    #[test]
+    fn last_value_in_section_wins() {
+        let text = "[mysqld]\nport=3306\nport=3310\n";
+        assert_eq!(parse_port(text), Some(3310));
     }
 }

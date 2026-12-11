@@ -1,11 +1,13 @@
 pub mod external;
 pub mod launch;
+pub mod runtime;
 pub mod status;
 
 use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
 
 use crate::error::{Result, ZeexapError};
+use crate::config::ServicePorts;
 use crate::layout::{AppPaths, StackLayout};
 use crate::platform;
 use crate::ports;
@@ -13,17 +15,16 @@ use crate::process::ServiceProcess;
 use crate::service::{ServiceId, ServiceState};
 use crate::settings::Settings;
 use crate::state::PersistedState;
-use crate::PORT_SEARCH_SPAN;
 
 use launch::{build_spec, initialize_mysql};
-use status::failure_reason_from_logs;
+use status::preferred_mysql_port;
 
 const STARTUP_GRACE: Duration = Duration::from_secs(60);
 const PORT_MISSING_GRACE: Duration = Duration::from_secs(10);
 const STOP_TIMEOUT: Duration = Duration::from_secs(20);
 const MAX_AUTO_RESTARTS: u32 = 3;
 
-struct ServiceSlot {
+pub(crate) struct ServiceSlot {
     state: ServiceState,
     port: u16,
     pid: Option<u32>,
@@ -61,17 +62,22 @@ pub struct Supervisor {
     stack: Option<StackLayout>,
     slots: BTreeMap<ServiceId, ServiceSlot>,
     state: PersistedState,
-    rendered_php_port: Option<u16>,
+    rendered_ports: Option<ServicePorts>,
 }
 
 impl Supervisor {
     pub fn new(paths: AppPaths, settings: Settings) -> Self {
         let stack = StackLayout::detect(settings.stack_root.as_deref());
         let state = PersistedState::load(&paths.state_file());
+        let preferred_mysql = preferred_mysql_port(&settings, &stack);
 
         let mut slots = BTreeMap::new();
         for id in ServiceId::ALL {
-            slots.insert(id, ServiceSlot::new(settings.port_for(id)));
+            let port = match id {
+                ServiceId::Mysql => preferred_mysql,
+                _ => settings.port_for(id),
+            };
+            slots.insert(id, ServiceSlot::new(port));
         }
 
         let mut supervisor = Self {
@@ -80,7 +86,7 @@ impl Supervisor {
             stack,
             slots,
             state,
-            rendered_php_port: None,
+            rendered_ports: None,
         };
 
         supervisor.adopt_persisted();
@@ -237,7 +243,7 @@ impl Supervisor {
         let process = ServiceProcess::spawn(&spec)?;
         let pid = process.pid();
 
-        self.rendered_php_port = Some(self.effective_port(ServiceId::Php));
+        self.rendered_ports = Some(self.service_ports());
 
         let slot = self.slot_mut(id);
         slot.process = Some(process);
@@ -253,27 +259,18 @@ impl Supervisor {
         Ok(())
     }
 
-    fn resolve_port(&self, id: ServiceId) -> Result<u16> {
-        let preferred = self.settings.port_for(id);
-        let mut reserved = Vec::new();
-        for other in ServiceId::ALL {
-            if other == id {
-                continue;
-            }
-
-            reserved.push(self.effective_port(other));
-        }
-
-        ports::find_free(preferred, &reserved, PORT_SEARCH_SPAN)
-    }
-
     fn refresh_apache_if_stale(&mut self) -> Result<()> {
         if !self.is_running(ServiceId::Apache) {
             return Ok(());
         }
 
-        let current = Some(self.effective_port(ServiceId::Php));
-        if current == self.rendered_php_port {
+        let rendered = match self.rendered_ports {
+            Some(rendered) => rendered,
+            None => return Ok(()),
+        };
+
+        let current = self.service_ports();
+        if current.php == rendered.php && current.mysql == rendered.mysql {
             return Ok(());
         }
 
@@ -323,182 +320,5 @@ impl Supervisor {
         }
 
         self.save_state();
-    }
-
-    fn tick_service(&mut self, id: ServiceId) {
-        if self.php_embedded() && id == ServiceId::Php {
-            return;
-        }
-
-        let (state, port, external) = match self.slots.get(&id) {
-            Some(slot) => (slot.state.clone(), slot.port, slot.external),
-            None => return,
-        };
-
-        match state {
-            ServiceState::Starting => self.tick_starting(id, port),
-            ServiceState::Running => self.tick_running(id, port, external),
-            ServiceState::Stopping => self.tick_stopping(id, port),
-            ServiceState::Stopped | ServiceState::Failed(_) => {}
-        }
-    }
-
-    fn tick_starting(&mut self, id: ServiceId, port: u16) {
-        if ports::is_listening(port) {
-            self.mark_running(id);
-            return;
-        }
-
-        let exited = self.process_exited(id);
-        let expired = self
-            .slots
-            .get(&id)
-            .and_then(|slot| slot.starting_since)
-            .map(|since| since.elapsed() > STARTUP_GRACE)
-            .unwrap_or(true);
-
-        if !exited && !expired {
-            return;
-        }
-
-        let reason = self.failure_reason(id, port);
-        self.discard_process(id, port);
-        self.set_failure(id, reason);
-    }
-
-    fn tick_running(&mut self, id: ServiceId, port: u16, external: bool) {
-        if ports::is_listening(port) {
-            let slot = self.slot_mut(id);
-            slot.port_missing_since = None;
-            return;
-        }
-
-        if external {
-            self.state.remove(id);
-            self.save_state();
-            self.mark_stopped(id);
-            return;
-        }
-
-        let exited = self.process_exited(id);
-
-        let missing_since = match self.slots.get(&id).and_then(|slot| slot.port_missing_since) {
-            Some(since) => since,
-            None => {
-                let slot = self.slot_mut(id);
-                slot.port_missing_since = Some(Instant::now());
-                return;
-            }
-        };
-
-        if !exited && missing_since.elapsed() < PORT_MISSING_GRACE {
-            return;
-        }
-
-        let reason = self.failure_reason(id, port);
-        self.discard_process(id, port);
-        self.handle_crash(id, reason);
-    }
-
-    fn tick_stopping(&mut self, id: ServiceId, port: u16) {
-        if ports::is_listening(port) {
-            return;
-        }
-
-        self.mark_stopped(id);
-    }
-
-    fn handle_crash(&mut self, id: ServiceId, reason: String) {
-        let slot = self.slot_mut(id);
-        slot.restarts = slot.restarts.saturating_add(1);
-        slot.last_error = Some(reason);
-
-        if !self.settings.auto_restart_crashes {
-            self.set_failure(id, String::from("el servicio se detuvo de forma inesperada"));
-            return;
-        }
-
-        let attempts = self.slots.get(&id).map(|slot| slot.auto_restarts).unwrap_or(0);
-        if attempts >= MAX_AUTO_RESTARTS {
-            self.set_failure(
-                id,
-                format!("reinicio automatico cancelado tras {MAX_AUTO_RESTARTS} intentos"),
-            );
-            return;
-        }
-
-        self.slot_mut(id).auto_restarts = attempts + 1;
-        self.set_state(id, ServiceState::Starting);
-
-        if let Err(error) = self.launch(id) {
-            self.set_failure(id, error.to_string());
-        }
-    }
-
-    fn discard_process(&mut self, id: ServiceId, port: u16) {
-        let process = self.slots.get_mut(&id).and_then(|slot| slot.process.take());
-        if let Some(mut process) = process {
-            let _ = process.stop();
-        }
-
-        self.terminate_remaining(id, port);
-        self.state.remove(id);
-        self.save_state();
-    }
-
-    fn process_exited(&mut self, id: ServiceId) -> bool {
-        match self.slots.get_mut(&id).and_then(|slot| slot.process.as_mut()) {
-            Some(process) => !process.is_running(),
-            None => true,
-        }
-    }
-
-    fn failure_reason(&self, id: ServiceId, port: u16) -> String {
-        failure_reason_from_logs(&self.log_tail(id), port)
-    }
-
-    fn mark_running(&mut self, id: ServiceId) {
-        let slot = self.slot_mut(id);
-        slot.state = ServiceState::Running;
-        slot.started_at = Some(Instant::now());
-        slot.starting_since = None;
-        slot.port_missing_since = None;
-        slot.auto_restarts = 0;
-        slot.last_error = None;
-    }
-
-    fn mark_stopped(&mut self, id: ServiceId) {
-        let slot = self.slot_mut(id);
-        slot.state = ServiceState::Stopped;
-        slot.process = None;
-        slot.pid = None;
-        slot.external = false;
-        slot.started_at = None;
-        slot.starting_since = None;
-        slot.port_missing_since = None;
-        slot.auto_restarts = 0;
-    }
-
-    fn set_failure(&mut self, id: ServiceId, reason: String) {
-        let slot = self.slot_mut(id);
-        slot.state = ServiceState::Failed(reason.clone());
-        slot.last_error = Some(reason);
-        slot.process = None;
-        slot.pid = None;
-        slot.started_at = None;
-        slot.starting_since = None;
-        slot.port_missing_since = None;
-    }
-
-    fn set_state(&mut self, id: ServiceId, state: ServiceState) {
-        self.slot_mut(id).state = state;
-    }
-
-    fn set_port(&mut self, id: ServiceId, port: u16) {
-        self.slot_mut(id).port = port;
-    }
-
-    fn slot_mut(&mut self, id: ServiceId) -> &mut ServiceSlot {
-        self.slots.entry(id).or_insert_with(|| ServiceSlot::new(self.settings.port_for(id)))
     }
 }

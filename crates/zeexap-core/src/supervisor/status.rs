@@ -58,12 +58,36 @@ fn is_crash_noise(line: &str) -> bool {
     CRASH_NOISE.iter().any(|needle| lower.contains(needle))
 }
 
+pub(crate) fn preferred_mysql_port(
+    settings: &crate::settings::Settings,
+    stack: &Option<crate::layout::StackLayout>,
+) -> u16 {
+    if settings.mysql_port_custom {
+        return settings.port_for(ServiceId::Mysql);
+    }
+
+    let from_config = stack.as_ref().and_then(|stack| stack.mysql_config_port);
+
+    match from_config {
+        Some(port) => port,
+        None => settings.port_for(ServiceId::Mysql),
+    }
+}
+
 impl Supervisor {
     pub fn effective_port(&self, id: ServiceId) -> u16 {
         match self.slots.get(&id) {
             Some(slot) => slot.port,
-            None => self.settings.port_for(id),
+            None => self.preferred_port(id),
         }
+    }
+
+    pub(crate) fn preferred_port(&self, id: ServiceId) -> u16 {
+        if id != ServiceId::Mysql {
+            return self.settings.port_for(id);
+        }
+
+        preferred_mysql_port(&self.settings, &self.stack)
     }
 
     pub fn service_ports(&self) -> ServicePorts {
@@ -122,7 +146,7 @@ impl Supervisor {
                 installed: self.service_installed(id),
                 embedded: is_embedded,
                 port: slot.port,
-                preferred_port: self.settings.port_for(id),
+                preferred_port: self.preferred_port(id),
                 pid: slot.pid,
                 external: slot.external,
                 restarts: slot.restarts,
@@ -137,11 +161,12 @@ impl Supervisor {
 
         let http_port = self.effective_port(ServiceId::Apache);
         let apache_running = self.is_running(ServiceId::Apache);
+        let mysql_running = self.is_running(ServiceId::Mysql);
         let phpmyadmin_dir = self.stack.as_ref().and_then(|stack| stack.phpmyadmin.clone());
 
         SupervisorSnapshot {
             services,
-            phpmyadmin_available: apache_running && phpmyadmin_dir.is_some(),
+            phpmyadmin_available: apache_running && mysql_running && phpmyadmin_dir.is_some(),
             phpmyadmin_installed: phpmyadmin_dir.is_some(),
             phpmyadmin_url: apache_running
                 .then(|| format!("http://127.0.0.1:{http_port}/phpmyadmin/")),
