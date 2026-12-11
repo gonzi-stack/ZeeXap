@@ -36,6 +36,16 @@ fn build_report(paths: &AppPaths, settings: &Settings) -> String {
     lines.push(format!("htdocs: {}", stack.htdocs.display()));
     lines.push(format!("php: {}", describe(&stack.php_exe)));
     lines.push(format!("phpmyadmin: {}", describe(&stack.phpmyadmin)));
+    lines.push(format!("filezilla: {}", describe(&stack.filezilla_exe)));
+    lines.push(format!("mercury: {}", describe(&stack.mercury_exe)));
+    lines.push(format!(
+        "tomcat: {} (puerto {})",
+        describe(&stack.tomcat_exe),
+        match stack.tomcat_config_port {
+            Some(port) => port.to_string(),
+            None => String::from("sin definir"),
+        }
+    ));
 
     let supervisor = Supervisor::new(paths.clone(), settings.clone());
     match supervisor.ensure_configs() {
