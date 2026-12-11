@@ -1,0 +1,51 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+mod app;
+mod bridge;
+mod state;
+mod theme;
+mod ui;
+mod worker;
+
+use zeexap_core::layout::AppPaths;
+use zeexap_core::logging::AppLog;
+use zeexap_core::settings::Settings;
+
+fn main() -> eframe::Result<()> {
+    let paths = AppPaths::resolve();
+    let _ = paths.ensure();
+
+    let log = AppLog::new(paths.app_log());
+    log.info(&format!(
+        "iniciando zeexap {} en {}",
+        zeexap_core::APP_VERSION,
+        paths.data().display()
+    ));
+
+    let settings = Settings::load(&paths.settings_file());
+    let window_title = format!("zeexap {}", zeexap_core::APP_VERSION);
+    let ui_state = paths.data().join("ui");
+
+    let options = eframe::NativeOptions {
+        viewport: eframe::egui::ViewportBuilder::default()
+            .with_inner_size([940.0, 640.0])
+            .with_min_inner_size([820.0, 540.0])
+            .with_title(window_title),
+        centered: true,
+        persist_window: false,
+        persistence_path: Some(ui_state),
+        ..Default::default()
+    };
+
+    let result = eframe::run_native(
+        "zeexap",
+        options,
+        Box::new(move |cc| Ok(Box::new(app::ZeexapApp::new(cc, paths, settings, log)))),
+    );
+
+    if let Err(error) = &result {
+        eprintln!("zeexap no pudo iniciar la interfaz: {error}");
+    }
+
+    result
+}

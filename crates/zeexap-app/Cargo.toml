@@ -1,0 +1,20 @@
+[package]
+name = "zeexap"
+description = "Panel de control para Apache, MariaDB y PHP"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "zeexap"
+path = "src/main.rs"
+
+[dependencies]
+zeexap-core.workspace = true
+eframe.workspace = true
+rfd.workspace = true
+serde.workspace = true
+serde_json.workspace = true

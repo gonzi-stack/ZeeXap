@@ -1,0 +1,119 @@
+# zeexap
+
+Panel de control para desarrollo local escrito en Rust. Reemplaza el panel clasico de XAMPP con una interfaz nativa, supervision real de procesos, reasignacion automatica de puertos, respaldos programados y reparacion de bases de datos.
+
+Version actual: 0.1.0 (Windows; la base es multiplataforma y compila para Linux).
+
+## Caracteristicas
+
+- Arranque y parada de Apache, MariaDB/MySQL y PHP desde una sola ventana.
+- PHP se carga como modulo de Apache cuando la pila lo incluye (php8apache2_4.dll), y si no existe cae a FastCGI con php-cgi.
+- Deteccion de puertos ocupados: si el puerto preferido esta en uso, zeexap busca el siguiente libre y lo muestra en pantalla.
+- Boton phpMyAdmin que abre `http://127.0.0.1:{puerto}/phpmyadmin/` y opcion de descargar la ultima version oficial si no esta instalado.
+- Respaldos automaticos cada X minutos, con politica de retencion, creacion manual y restauracion de cualquier copia anterior.
+- Los respaldos en caliente usan `mysqldump` sobre las bases de datos del usuario; los respaldos en frio copian el directorio de datos completo.
+- Restauracion de volcados mediante el cliente `mysql` y, si no esta disponible, mediante PHP con mysqli.
+- Reparacion asistida: verifica binarios, configuraciones, carpetas, puertos, tablas MyISAM/Aria y analiza los registros en busca de corrupcion.
+- Los servicios siguen activos en segundo plano al cerrar la ventana; el boton Salir detiene todo y cierra.
+- Supervisión con reinicio automatico tras caidas, con limite de intentos y registro de errores.
+- Sin dependencias de framework web: una sola interfaz nativa, sin Electron ni servidores locales adicionales.
+
+## Requisitos
+
+- Windows 10 o superior, arquitectura x64.
+- Rust estable (probado con 1.100) para compilar.
+- Una pila de servidores con `apache`, `mysql` o `mariadb` y `php` en disco. zeexap detecta automaticamente `C:\xampp`, `D:\xampp`, `%ProgramFiles%\xampp` o una carpeta `runtime` junto al ejecutable; tambien puedes indicarla en Ajustes.
+
+zeexap no distribuye binarios de terceros. Reutiliza los que ya tengas instalados y genera su propia configuracion en su carpeta de datos, sin modificar los archivos originales de la pila.
+
+## Compilacion
+
+```powershell
+cargo build --release
+```
+
+El binario queda en `target\release\zeexap.exe`. Para desarrollo:
+
+```powershell
+cargo run -p zeexap
+```
+
+Pruebas del nucleo y verificacion real contra una pila instalada:
+
+```powershell
+cargo test --workspace
+$env:ZEEXAP_STACK_ROOT = "C:\ruta\a\una\copia\de\la\pila"
+cargo run -p zeexap-core --example self_check
+```
+
+`self_check` arranca la base de datos, crea la base de prueba `zeexap_check`, genera un respaldo en caliente, borra la tabla, restaura el respaldo y comprueba el contenido, luego levanta Apache y ejecuta el diagnostico completo. Apunta la variable a una copia o a una pila de laboratorio: si la apuntas a una instalacion en uso, el ejemplo inicia un segundo motor sobre ese directorio de datos.
+
+## Uso rapido
+
+1. Abre zeexap y revisa la ruta de la pila en Ajustes.
+2. Pulsa Levantar todo. Los puertos reales aparecen en cada tarjeta de servicio.
+3. Usa Abrir phpMyAdmin para administrar las bases de datos.
+4. Configura Respaldos automaticos con el intervalo y la cantidad de copias que quieras conservar.
+5. Si algo falla, abre Reparacion y ejecuta Analizar y reparar.
+6. Al cerrar la ventana los servicios siguen activos. Vuelve a abrir zeexap o pulsa Salir para detenerlos.
+
+## Estructura
+
+```
+crates/zeexap-core
+  archive.rs      compresion y extraccion de respaldos
+  backup/         creacion, volcados, restauracion y purga
+  commands.rs     mensajes entre interfaz y motor
+  config/         generacion de httpd.conf, my.ini y php.ini
+  download.rs     descarga con curl y respaldo en PowerShell
+  error.rs        errores tipados sin panicos
+  fsutil.rs       escritura atomica y utilidades de archivos
+  layout.rs       rutas de la aplicacion y deteccion de la pila
+  logging.rs      registro con rotacion
+  phpmyadmin.rs   deteccion, apertura e instalacion
+  platform.rs     procesos, puertos ocupados y apertura del navegador
+  ports.rs        busqueda de puertos libres y sondeos
+  process.rs      ciclo de vida de un proceso supervisado
+  repair/         diagnostico y reparacion de bases de datos
+  schedule.rs     calculo de intervalos de respaldo
+  schemas.rs      deteccion de esquemas de sistema y de usuario
+  service.rs      identificadores y estados de servicio
+  settings.rs     ajustes persistidos con validacion
+  state.rs        estado de procesos entre sesiones
+  supervisor/     maquina de estados, arranque y estado observado
+  templates/      plantillas de configuracion
+  examples/       verificacion integral contra una pila real
+crates/zeexap-app
+  app.rs          aplicacion eframe y despacho de acciones
+  bridge.rs       canal entre interfaz y motor
+  state.rs        estado de la vista
+  theme.rs        colores y estilos
+  ui/             panel, servicios, respaldos, reparacion, ajustes y registros
+  worker.rs       hilo de trabajo que ejecuta comandos
+```
+
+Cada archivo se mantiene por debajo de 500 lineas, sin comentarios, sin emojis y con retorno temprano en lugar de anidamiento.
+
+## Datos de la aplicacion
+
+- Configuracion generada: `%APPDATA%\zeexap\conf`
+- Registros: `%APPDATA%\zeexap\logs`
+- Respaldos: `%APPDATA%\zeexap\backups`
+- Temporales de PHP y MySQL: `%APPDATA%\zeexap\tmp`
+- Estado y ajustes: `%APPDATA%\zeexap\state.json` y `settings.json`
+
+La variable `ZEEXAP_DATA_DIR` permite mover esa carpeta.
+
+## Puertos por defecto
+
+| Servicio | Puerto |
+| --- | --- |
+| Apache | 8080 |
+| MariaDB/MySQL | 3307 |
+| PHP FastCGI | 9000 |
+
+Se eligieron puertos altos para convivir con una instalacion de XAMPP en 80 y 3306. Si el puerto esta ocupado, zeexap asigna el siguiente libre y lo informa.
+
+## Licencia
+
+Zeexap Attribution License 1.0 (ZAL-1.0): uso, modificacion y distribucion libres, con la condicion de mantener el credito al proyecto original https://github.com/zeexap/zeexap. Consulta el archivo LICENSE.

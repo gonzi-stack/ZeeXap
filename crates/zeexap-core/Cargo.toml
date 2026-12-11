@@ -1,0 +1,16 @@
+[package]
+name = "zeexap-core"
+description = "Nucleo de zeexap: gestion de servicios, puertos, backups y reparacion"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+zip.workspace = true
+thiserror.workspace = true
+chrono.workspace = true

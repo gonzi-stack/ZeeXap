@@ -1,0 +1,68 @@
+ServerRoot "{{APACHE_ROOT}}"
+Listen {{LISTEN}}
+ServerName {{SERVER_NAME}}
+ServerAdmin admin@localhost
+ServerTokens Prod
+ServerSignature Off
+PidFile "{{PID_FILE}}"
+Timeout 300
+KeepAlive On
+MaxKeepAliveRequests 100
+KeepAliveTimeout 5
+HostnameLookups Off
+EnableMMAP Off
+EnableSendfile Off
+ErrorLog "{{ERROR_LOG}}"
+LogLevel warn
+LogFormat "%h %l %u %t \"%r\" %>s %b" common
+CustomLog "{{ACCESS_LOG}}" common
+DirectoryIndex index.php index.html index.htm default.php index.cgi
+DocumentRoot "{{DOCROOT}}"
+
+{{MODULES_BLOCK}}
+{{MIME_TYPES_BLOCK}}
+<IfModule mime_module>
+    AddType text/css .css
+    AddType application/javascript .js
+    AddType application/json .json
+    AddType image/svg+xml .svg
+    AddType text/html .html
+    AddType application/x-httpd-php-source .phps
+</IfModule>
+
+<Directory "{{DOCROOT}}">
+    Options Indexes FollowSymLinks
+    AllowOverride All
+    AcceptPathInfo On
+    Require all granted
+</Directory>
+
+{{PHP_HANDLER}}
+{{PHPMYADMIN_ALIAS}}
+
+<IfModule alias_module>
+    Alias /icons/ "{{APACHE_ROOT}}/icons/"
+    <Directory "{{APACHE_ROOT}}/icons">
+        Options Indexes MultiViews
+        AllowOverride None
+        Require all granted
+    </Directory>
+</IfModule>
+
+<IfModule dir_module>
+    <Directory "{{APACHE_ROOT}}/cgi-bin">
+        AllowOverride None
+        Options None
+        Require all granted
+    </Directory>
+</IfModule>
+
+<Files ".htaccess">
+    Require all denied
+</Files>
+
+<FilesMatch "^\.(?!well-known)">
+    Require all denied
+</FilesMatch>
+
+IncludeOptional "{{CONF_DIR}}/extra/*.conf"

@@ -1,0 +1,184 @@
+use eframe::egui::{self, RichText};
+use zeexap_core::service::ServiceId;
+use zeexap_core::settings::ThemeChoice;
+
+use crate::state::{Action, AppView};
+use crate::theme;
+use crate::ui::widgets;
+
+pub fn draw(ui: &mut egui::Ui, view: &mut AppView, actions: &mut Vec<Action>) {
+    stack_card(ui, view, actions);
+    ui.add_space(12.0);
+    ports_card(ui, view);
+    ui.add_space(12.0);
+    behavior_card(ui, view, actions);
+    ui.add_space(12.0);
+    about_card(ui, view);
+}
+
+fn stack_card(ui: &mut egui::Ui, view: &mut AppView, actions: &mut Vec<Action>) {
+    widgets::card(ui, |ui| {
+        ui.label(RichText::new("Carpeta raiz de la pila").size(17.0).strong());
+        widgets::muted(
+            ui,
+            "Debe contener apache, mysql o mariadb y php. Se detecta automaticamente si esta en una ruta conocida.",
+        );
+        ui.add_space(8.0);
+
+        let root = match view.draft.stack_root.as_ref() {
+            Some(path) => path.display().to_string(),
+            None => String::from("deteccion automatica"),
+        };
+
+        widgets::key_value(ui, "Actual", &root);
+        widgets::key_value(
+            ui,
+            "Estado",
+            match view.snapshot.stack_valid {
+                true => "pila valida",
+                false => "no se detecto",
+            },
+        );
+
+        ui.add_space(8.0);
+        ui.horizontal_wrapped(|ui| {
+            if ui.button("Elegir carpeta").clicked() {
+                actions.push(Action::PickStackRoot);
+            }
+
+            if ui.button("Usar deteccion automatica").clicked() {
+                actions.push(Action::ClearStackRoot);
+            }
+
+            if ui.button("Volver a detectar").clicked() {
+                actions.push(Action::ReloadStack);
+            }
+        });
+    });
+}
+
+fn ports_card(ui: &mut egui::Ui, view: &mut AppView) {
+    widgets::card(ui, |ui| {
+        ui.label(RichText::new("Puertos preferidos").size(17.0).strong());
+        widgets::muted(
+            ui,
+            "Si un puerto esta ocupado, zeexap busca el siguiente libre y lo informa en cada servicio.",
+        );
+        ui.add_space(8.0);
+
+        egui::Grid::new("zeexap-ports")
+            .num_columns(3)
+            .spacing(egui::vec2(14.0, 8.0))
+            .show(ui, |ui| {
+                for id in ServiceId::ALL {
+                    ui.label(RichText::new(id.label()).size(13.0));
+                    let mut port = view.draft.port_for(id);
+                    let changed = ui
+                        .add(egui::DragValue::new(&mut port).range(1024..=65535))
+                        .changed();
+                    if changed {
+                        view.draft.set_port(id, port);
+                        view.settings_dirty = true;
+                    }
+                    widgets::muted(ui, &format!("actual {}", view.snapshot.status(id).map(|status| status.port).unwrap_or(port)));
+                    ui.end_row();
+                }
+            });
+    });
+}
+
+fn behavior_card(ui: &mut egui::Ui, view: &mut AppView, actions: &mut Vec<Action>) {
+    widgets::card(ui, |ui| {
+        ui.label(RichText::new("Comportamiento").size(17.0).strong());
+        ui.add_space(8.0);
+
+        if ui
+            .checkbox(
+                &mut view.draft.keep_running_on_close,
+                "Mantener los servicios en segundo plano al cerrar la ventana",
+            )
+            .changed()
+        {
+            view.settings_dirty = true;
+        }
+
+        if ui
+            .checkbox(
+                &mut view.draft.auto_restart_crashes,
+                "Reiniciar automaticamente un servicio que se cae",
+            )
+            .changed()
+        {
+            view.settings_dirty = true;
+        }
+
+        if ui
+            .checkbox(
+                &mut view.draft.open_browser_after_start,
+                "Abrir el navegador al levantar los servicios",
+            )
+            .changed()
+        {
+            view.settings_dirty = true;
+        }
+
+        ui.add_space(8.0);
+        widgets::field_label(ui, "Tema de la interfaz");
+        ui.horizontal(|ui| {
+            for choice in ThemeChoice::ALL {
+                let selected = view.draft.theme == choice;
+                if ui.selectable_label(selected, choice.label()).clicked() {
+                    view.draft.theme = choice;
+                    theme::apply(ui.ctx(), choice);
+                    view.settings_dirty = true;
+                }
+            }
+        });
+
+        ui.add_space(8.0);
+        widgets::field_label(ui, "Inicio automatico al abrir zeexap");
+        ui.horizontal_wrapped(|ui| {
+            for id in ServiceId::ALL {
+                let mut enabled = view.draft.is_autostart(id);
+                if ui.checkbox(&mut enabled, id.label()).changed() {
+                    view.draft.toggle_autostart(id, enabled);
+                    view.settings_dirty = true;
+                }
+            }
+        });
+
+        ui.add_space(12.0);
+        ui.horizontal(|ui| {
+            let save = egui::Button::new(RichText::new("Guardar ajustes").color(egui::Color32::WHITE).strong())
+                .fill(theme::ACCENT)
+                .min_size(egui::vec2(160.0, 32.0));
+
+            if ui.add(save).clicked() {
+                actions.push(Action::SaveSettings);
+            }
+
+            if ui.button("Restablecer valores").clicked() {
+                actions.push(Action::ResetSettings);
+            }
+        });
+    });
+}
+
+fn about_card(ui: &mut egui::Ui, view: &AppView) {
+    widgets::card(ui, |ui| {
+        ui.label(RichText::new("Acerca de zeexap").size(17.0).strong());
+        widgets::key_value(ui, "Version", zeexap_core::APP_VERSION);
+        widgets::key_value(ui, "Licencia", "ZAL-1.0 con atribucion obligatoria");
+        widgets::key_value(ui, "Proyecto original", "https://github.com/zeexap/zeexap");
+        widgets::key_value(
+            ui,
+            "Carpeta de datos",
+            &match view.settings.stack_root.as_ref() {
+                Some(path) => path.display().to_string(),
+                None => String::from("sin definir"),
+            },
+        );
+        ui.add_space(6.0);
+        widgets::muted(ui, zeexap_core::ATTRIBUTION);
+    });
+}

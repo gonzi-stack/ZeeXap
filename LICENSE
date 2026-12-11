@@ -1,0 +1,41 @@
+Zeexap Attribution License 1.0 (ZAL-1.0)
+
+Copyright (c) 2026 Zeexap Contributors
+Original project: https://github.com/zeexap/zeexap
+
+This license is based on the MIT License and adds one mandatory condition:
+attribution to the original project must be preserved and displayed.
+
+1. Permission is hereby granted, free of charge, to any person obtaining a copy
+   of this software and associated documentation files (the "Software"), to deal
+   in the Software without restriction, including without limitation the rights
+   to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+   copies of the Software, and to permit persons to whom the Software is
+   furnished to do so, subject to the following conditions:
+
+2. The above copyright notice, this permission notice, and the attribution
+   notice of section 3 shall be included in all copies or substantial portions
+   of the Software.
+
+3. Attribution to the original project is mandatory. Any distribution of the
+   Software, in source or binary form, whether modified or not, must:
+
+   a. keep the name of the original project, "zeexap", visible in the
+      application, and
+   b. include a clear reference to the original repository
+      https://github.com/zeexap/zeexap in the documentation, "about" screen,
+      package metadata, or any comparable location that is visible to the end
+      user, and
+   c. state clearly, in the same place, that the work is derived from the
+      original zeexap project when the Software has been modified.
+
+4. Redistributions of modified versions may not misrepresent the origin of the
+   Software nor claim that the original authors endorse the modification.
+
+5. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+   AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+   FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+   IN THE SOFTWARE.
