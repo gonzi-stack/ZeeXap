@@ -11,7 +11,6 @@ pub enum Command {
     Stop(ServiceId),
     Restart(ServiceId),
     StartAll,
-    StopAll,
     Refresh,
     CreateBackup,
     RestoreBackup(PathBuf),
@@ -31,6 +30,42 @@ pub enum NoticeLevel {
     Info,
     Success,
     Error,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ConsoleLevel {
+    Info,
+    Success,
+    Warning,
+    Error,
+}
+
+impl ConsoleLevel {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Info => "INFO",
+            Self::Success => "OK",
+            Self::Warning => "AVISO",
+            Self::Error => "ERROR",
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct ConsoleLine {
+    pub level: ConsoleLevel,
+    pub stamp: String,
+    pub message: String,
+}
+
+impl ConsoleLine {
+    pub fn new(level: ConsoleLevel, message: impl Into<String>) -> Self {
+        Self {
+            level,
+            stamp: chrono::Local::now().format("%H:%M:%S").to_string(),
+            message: message.into(),
+        }
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -69,6 +104,7 @@ pub enum Event {
     Repair(Box<RepairReport>),
     Settings(Box<Settings>),
     Notice(Notice),
+    Console(ConsoleLine),
     Busy(Option<String>),
     Finished,
 }

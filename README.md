@@ -51,12 +51,13 @@ cargo run -p zeexap-core --example self_check
 
 ## Uso rapido
 
-1. Abre zeexap y revisa la ruta de la pila en Ajustes. Ahi tambien se muestran el directorio de datos de MariaDB y el `my.ini` que se toma como base.
-2. Pulsa Levantar todo. Los puertos reales aparecen en cada tarjeta de servicio.
-3. Usa Abrir phpMyAdmin para administrar las bases de datos.
-4. Configura Respaldos automaticos con el intervalo y la cantidad de copias que quieras conservar.
-5. Si algo falla, abre Reparacion y ejecuta Analizar y reparar.
-6. Al cerrar la ventana los servicios siguen activos. Vuelve a abrir zeexap o pulsa Salir para detenerlos.
+1. Abre zeexap. En el Panel ves el estado del servidor web y de la base de datos, uno debajo del otro.
+2. Pulsa Iniciar en cada uno. Cuando estan funcionando, el boton cambia a Detener y aparece Reiniciar.
+3. Con Apache y MariaDB activos, el boton Abrir phpMyAdmin de la barra lateral queda disponible.
+4. La pestana Consola muestra todo lo que hace zeexap con codigos de color: INFO, OK, AVISO y ERROR.
+5. La pestana Registros muestra la salida tecnica de Apache y MariaDB para Diagnosticos profundos.
+6. Respaldos, Reparacion y Ajustes se abren desde los botones al pie del Panel; cada pantalla tiene Volver.
+7. Al cerrar la ventana los servicios siguen activos. Cada servicio se detiene desde su propio boton, igual que en el panel de XAMPP.
 
 ## Diagnostico rapido
 

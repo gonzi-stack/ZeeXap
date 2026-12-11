@@ -1,50 +1,45 @@
 use std::path::PathBuf;
 
 use zeexap_core::backup::BackupInfo;
-use zeexap_core::commands::Notice;
+use zeexap_core::commands::{ConsoleLine, Notice};
 use zeexap_core::repair::RepairReport;
 use zeexap_core::service::SupervisorSnapshot;
 use zeexap_core::settings::Settings;
 
+const MAX_CONSOLE_LINES: usize = 800;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tab {
     Dashboard,
-    Services,
+    Console,
+    Logs,
     Backups,
     Repair,
     Settings,
-    Logs,
 }
 
 impl Tab {
-    pub const ALL: [Tab; 6] = [
-        Tab::Dashboard,
-        Tab::Services,
-        Tab::Backups,
-        Tab::Repair,
-        Tab::Settings,
-        Tab::Logs,
-    ];
+    pub const NAV: [Tab; 3] = [Tab::Dashboard, Tab::Console, Tab::Logs];
 
     pub fn label(self) -> &'static str {
         match self {
             Self::Dashboard => "Panel",
-            Self::Services => "Servicios",
+            Self::Console => "Consola",
+            Self::Logs => "Registros",
             Self::Backups => "Respaldos",
             Self::Repair => "Reparacion",
             Self::Settings => "Ajustes",
-            Self::Logs => "Registros",
         }
     }
 
     pub fn caption(self) -> &'static str {
         match self {
-            Self::Dashboard => "Estado general y accesos rapidos",
-            Self::Services => "Arranque y parada de cada servicio",
-            Self::Backups => "Copias automaticas y restauracion",
-            Self::Repair => "Diagnostico de bases y corrupcion",
+            Self::Dashboard => "Estado de los servicios",
+            Self::Console => "Todo lo que hace zeexap, paso a paso",
+            Self::Logs => "Salida tecnica de Apache y MariaDB",
+            Self::Backups => "Copias de seguridad y restauracion",
+            Self::Repair => "Buscar y corregir problemas",
             Self::Settings => "Rutas, puertos y comportamiento",
-            Self::Logs => "Ultimas lineas de cada servicio",
         }
     }
 }
@@ -54,9 +49,7 @@ pub enum Confirm {
     RestoreBackup { path: PathBuf, label: String },
     DeleteBackup { path: PathBuf, label: String },
     InstallPhpMyAdmin,
-    StopAll,
     CloseWithServices,
-    ExitAll,
 }
 
 #[derive(Clone, Debug)]
@@ -64,7 +57,6 @@ pub enum Action {
     Start(zeexap_core::service::ServiceId),
     Stop(zeexap_core::service::ServiceId),
     Restart(zeexap_core::service::ServiceId),
-    StartAll,
     OpenPhpMyAdmin,
     OpenPhpMyAdminProject,
     OpenSite,
@@ -77,6 +69,7 @@ pub enum Action {
     ClearStackRoot,
     ReloadStack,
     Refresh,
+    ClearConsole,
     RequestConfirm(Confirm),
     CancelConfirm,
     ConfirmAccept,
@@ -99,6 +92,7 @@ pub struct AppView {
     pub toast: Option<Toast>,
     pub confirm: Option<Confirm>,
     pub tab: Tab,
+    pub console: Vec<ConsoleLine>,
 }
 
 impl AppView {
@@ -114,6 +108,15 @@ impl AppView {
             toast: None,
             confirm: None,
             tab: Tab::Dashboard,
+            console: Vec::new(),
+        }
+    }
+
+    pub fn push_console(&mut self, line: ConsoleLine) {
+        self.console.push(line);
+        if self.console.len() > MAX_CONSOLE_LINES {
+            let excess = self.console.len() - MAX_CONSOLE_LINES;
+            self.console.drain(0..excess);
         }
     }
 

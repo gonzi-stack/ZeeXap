@@ -63,6 +63,7 @@ impl ZeexapApp {
             Event::Repair(report) => self.view.repair = Some(*report),
             Event::Settings(settings) => self.apply_settings_event(*settings),
             Event::Notice(notice) => self.view.notify(notice),
+            Event::Console(line) => self.view.push_console(line),
             Event::Busy(busy) => self.view.busy = busy,
             Event::Finished => {
                 if self.exit_requested {
@@ -96,7 +97,6 @@ impl ZeexapApp {
             Action::Start(id) => self.bridge.send(Command::Start(id)),
             Action::Stop(id) => self.bridge.send(Command::Stop(id)),
             Action::Restart(id) => self.bridge.send(Command::Restart(id)),
-            Action::StartAll => self.bridge.send(Command::StartAll),
             Action::OpenPhpMyAdmin => self.bridge.send(Command::OpenPhpMyAdmin),
             Action::OpenSite => self.bridge.send(Command::OpenSite),
             Action::CreateBackup => self.bridge.send(Command::CreateBackup),
@@ -111,6 +111,7 @@ impl ZeexapApp {
                 self.view.settings_dirty = true;
             }
             Action::PickStackRoot => self.pick_stack_root(),
+            Action::ClearConsole => self.view.console.clear(),
             Action::RequestConfirm(confirm) => self.view.confirm = Some(confirm),
             Action::CancelConfirm => self.view.confirm = None,
             Action::ConfirmAccept => self.accept_confirm(),
@@ -159,12 +160,10 @@ impl ZeexapApp {
                 self.bridge.send(Command::DeleteBackup(path));
             }
             Confirm::InstallPhpMyAdmin => self.bridge.send(Command::InstallPhpMyAdmin),
-            Confirm::StopAll => self.bridge.send(Command::StopAll),
             Confirm::CloseWithServices => {
                 self.allow_close = true;
                 self.ctx.send_viewport_cmd(egui::ViewportCommand::Close);
             }
-            Confirm::ExitAll => self.request_exit(),
         }
     }
 

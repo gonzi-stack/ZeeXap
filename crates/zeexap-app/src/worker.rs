@@ -3,7 +3,9 @@ use std::time::Duration;
 
 use eframe::egui::Context;
 use zeexap_core::backup;
-use zeexap_core::commands::{Command, Event, Notice, WorkerMessage};
+use zeexap_core::commands::{
+    Command, ConsoleLevel, ConsoleLine, Event, Notice, NoticeLevel, WorkerMessage,
+};
 use zeexap_core::layout::AppPaths;
 use zeexap_core::logging::AppLog;
 use zeexap_core::phpmyadmin;
@@ -45,6 +47,7 @@ pub fn run(
         log,
     };
 
+    worker.announce_start();
     worker.emit_settings();
     worker.emit_backups();
     worker.emit_snapshot();
@@ -72,30 +75,55 @@ pub fn run(
 }
 
 impl Worker {
+    fn announce_start(&mut self) {
+        self.console_info(format!("zeexap {} iniciado", zeexap_core::APP_VERSION));
+
+        let stack = match self.supervisor.stack() {
+            Some(stack) => stack.clone(),
+            None => {
+                self.console_error(
+                    "No encontre Apache, MariaDB y PHP. Revisa la carpeta en Ajustes.",
+                );
+                return;
+            }
+        };
+
+        self.console_ok(format!("Instalacion encontrada en {}", stack.root.display()));
+
+        let snapshot = self.supervisor.snapshot();
+        for status in &snapshot.services {
+            if status.id == ServiceId::Php || !status.external {
+                continue;
+            }
+
+            self.console_info(format!(
+                "{} ya estaba en ejecucion (puerto {})",
+                status.id.label(),
+                status.port
+            ));
+        }
+    }
+
     fn handle(&mut self, command: Command) -> Control {
         match command {
             Command::Start(id) => self.with_busy(format!("Iniciando {}", id.label()), |worker| {
-                let result = worker.supervisor.start(id);
-                worker.report(result, format!("{} en ejecucion", id.label()), format!("{} no pudo iniciarse", id.label()));
+                worker.start_service(id);
             }),
             Command::Stop(id) => self.with_busy(format!("Deteniendo {}", id.label()), |worker| {
-                worker.report_stop(id);
+                worker.stop_service(id);
             }),
-            Command::Restart(id) => self.with_busy(format!("Reiniciando {}", id.label()), |worker| {
-                let result = worker.supervisor.restart(id);
-                worker.report(result, format!("{} reiniciado", id.label()), format!("{} no pudo reiniciarse", id.label()));
-            }),
+            Command::Restart(id) => {
+                self.with_busy(format!("Reiniciando {}", id.label()), |worker| {
+                    worker.stop_service(id);
+                    worker.start_service(id);
+                })
+            }
             Command::StartAll => self.with_busy(String::from("Levantando servicios"), |worker| {
                 let failures = worker.supervisor.start_all();
-                worker.report_batch(failures, String::from("Todos los servicios estan activos"));
-            }),
-            Command::StopAll => self.with_busy(String::from("Deteniendo servicios"), |worker| {
-                let failures = worker.supervisor.stop_all();
-                worker.report_batch(failures, String::from("Todos los servicios se detuvieron"));
-                worker.notify_external_left();
+                worker.report_batch(failures, String::from("Servicios iniciados"));
             }),
             Command::Refresh => {
-                self.reload_stack_if_needed();
+                self.supervisor.reload_stack();
                 self.emit_snapshot();
                 self.emit_backups();
                 Control::Continue
@@ -103,18 +131,20 @@ impl Worker {
             Command::CreateBackup => self.with_busy(String::from("Creando respaldo"), |worker| {
                 worker.create_backup(false);
             }),
-            Command::RestoreBackup(path) => self.with_busy(String::from("Restaurando respaldo"), |worker| {
-                worker.restore_backup(&path);
-            }),
+            Command::RestoreBackup(path) => {
+                self.with_busy(String::from("Restaurando respaldo"), |worker| {
+                    worker.restore_backup(&path);
+                })
+            }
             Command::DeleteBackup(path) => {
                 match backup::delete(&path) {
-                    Ok(()) => self.notify(Notice::success("Respaldo eliminado")),
-                    Err(error) => self.notify(Notice::error(error.to_string())),
+                    Ok(()) => self.console_ok("Respaldo eliminado"),
+                    Err(error) => self.console_error(format!("No pude borrar el respaldo: {error}")),
                 }
                 self.emit_backups();
                 Control::Continue
             }
-            Command::RunRepair => self.with_busy(String::from("Analizando bases de datos"), |worker| {
+            Command::RunRepair => self.with_busy(String::from("Revisando el entorno"), |worker| {
                 worker.run_repair();
             }),
             Command::OpenPhpMyAdmin => {
@@ -139,15 +169,12 @@ impl Worker {
             }
             Command::ReloadStack => {
                 self.supervisor.reload_stack();
-                self.refresh_phpmyadmin_state();
                 self.emit_snapshot();
-                self.notify(Notice::info("Pila de servidores recargada"));
+                self.console_info("Instalacion vuelta a detectar");
                 Control::Continue
             }
             Command::Shutdown => {
-                self.notify(Notice::info("Deteniendo servicios antes de salir"));
                 self.supervisor.stop_all();
-                self.notify_external_left();
                 self.supervisor.save_state();
                 Control::Shutdown
             }
@@ -162,37 +189,42 @@ impl Worker {
         Control::Continue
     }
 
-    fn report(&mut self, result: zeexap_core::Result<()>, success: String, failure: String) {
-        match result {
-            Ok(()) => self.notify(Notice::success(success)),
+    fn start_service(&mut self, id: ServiceId) {
+        let preferred = self.supervisor.effective_port(id);
+
+        match self.supervisor.start(id) {
+            Ok(()) => {
+                let port = self.supervisor.effective_port(id);
+                if port != preferred {
+                    self.console_warn(format!(
+                        "{} no pudo usar el puerto {preferred}; se asigno el {port}",
+                        id.label()
+                    ));
+                }
+                self.console_ok(format!("{} en ejecucion (puerto {port})", id.label()));
+            }
             Err(error) => {
-                self.log.error(&format!("{failure}: {error}"));
-                self.notify(Notice::error(format!("{failure}: {error}")));
+                self.console_error(format!("{} no pudo iniciarse: {error}", id.label()));
             }
         }
     }
 
-    fn report_stop(&mut self, id: ServiceId) {
+    fn stop_service(&mut self, id: ServiceId) {
         match self.supervisor.stop(id) {
-            Ok(()) => self.notify(Notice::success(format!("{} detenido", id.label()))),
-            Err(error) => self.notify(Notice::error(format!("{} no pudo detenerse: {error}", id.label()))),
+            Ok(()) => self.console_ok(format!("{} detenido", id.label())),
+            Err(error) => self.console_error(format!("{} no pudo detenerse: {error}", id.label())),
         }
     }
 
     fn report_batch(&mut self, failures: Vec<(ServiceId, String)>, success: String) {
         if failures.is_empty() {
-            self.notify(Notice::success(success));
+            self.console_ok(success);
             return;
         }
 
-        let details = failures
-            .iter()
-            .map(|(id, error)| format!("{}: {error}", id.label()))
-            .collect::<Vec<String>>()
-            .join(" | ");
-
-        self.log.error(&details);
-        self.notify(Notice::error(details));
+        for (id, error) in failures {
+            self.console_error(format!("{} no pudo iniciarse: {error}", id.label()));
+        }
     }
 
     fn create_backup(&mut self, automatic: bool) {
@@ -206,11 +238,10 @@ impl Worker {
                     true => "Respaldo automatico listo",
                     false => "Respaldo creado",
                 };
-                self.notify(Notice::success(format!("{prefix}: {}", info.file_name)));
+                self.console_ok(format!("{prefix}: {}", info.file_name));
             }
             Err(error) => {
-                self.log.error(&format!("respaldo fallido: {error}"));
-                self.notify(Notice::error(format!("No se pudo crear el respaldo: {error}")));
+                self.console_error(format!("No pude crear el respaldo: {error}"));
             }
         }
     }
@@ -219,12 +250,9 @@ impl Worker {
         match backup::restore(&mut self.supervisor, path) {
             Ok(()) => {
                 self.supervisor.reload_stack();
-                self.notify(Notice::success("Respaldo restaurado, inicia los servicios"));
+                self.console_ok("Respaldo restaurado. Inicia los servicios para usarlo.");
             }
-            Err(error) => {
-                self.log.error(&format!("restauracion fallida: {error}"));
-                self.notify(Notice::error(format!("No se pudo restaurar: {error}")));
-            }
+            Err(error) => self.console_error(format!("No pude restaurar: {error}")),
         }
     }
 
@@ -233,15 +261,15 @@ impl Worker {
         let summary = report.summary();
         self.emit(Event::Repair(Box::new(report)));
         self.emit_backups();
-        self.notify(Notice::success(format!("Analisis completado: {summary}")));
+        self.console_info(format!("Revision completada: {summary}"));
     }
 
     fn open_phpmyadmin(&mut self) {
         let snapshot = self.supervisor.snapshot();
         if !snapshot.phpmyadmin_available {
-            self.notify(Notice::error(
-                "Inicia Apache y asegurate de tener phpMyAdmin instalado",
-            ));
+            self.console_warn(
+                "phpMyAdmin necesita Apache y MariaDB en ejecucion. Inicia los dos servicios.",
+            );
             return;
         }
 
@@ -251,8 +279,8 @@ impl Worker {
         };
 
         match platform::open_target(&url) {
-            Ok(()) => self.notify(Notice::info(format!("Abriendo {url}"))),
-            Err(error) => self.notify(Notice::error(error.to_string())),
+            Ok(()) => self.console_info(format!("Abriendo {url}")),
+            Err(error) => self.console_error(format!("No pude abrir el navegador: {error}")),
         }
     }
 
@@ -260,22 +288,23 @@ impl Worker {
         let stack = match self.supervisor.stack() {
             Some(stack) => stack.clone(),
             None => {
-                self.notify(Notice::error("Define la carpeta raiz de la pila en Ajustes"));
+                self.console_error("Primero define la carpeta de la instalacion en Ajustes.");
                 return;
             }
         };
 
         self.emit(Event::Busy(Some(String::from("Descargando phpMyAdmin"))));
+        self.console_info("Descargando phpMyAdmin desde el sitio oficial");
         let result = phpmyadmin::install(&stack);
         self.emit(Event::Busy(None));
 
         match result {
             Ok(path) => {
                 self.supervisor.reload_stack();
-                self.notify(Notice::success(format!("phpMyAdmin instalado en {}", path.display())));
+                self.console_ok(format!("phpMyAdmin instalado en {}", path.display()));
                 self.restart_apache_if_running();
             }
-            Err(error) => self.notify(Notice::error(format!("Instalacion fallida: {error}"))),
+            Err(error) => self.console_error(format!("No pude instalar phpMyAdmin: {error}")),
         }
 
         self.emit_snapshot();
@@ -285,8 +314,8 @@ impl Worker {
         let port = self.supervisor.effective_port(ServiceId::Apache);
         let url = zeexap_core::ports::probe_url("localhost", port);
         match platform::open_target(&url) {
-            Ok(()) => self.notify(Notice::info(format!("Abriendo {url}"))),
-            Err(error) => self.notify(Notice::error(error.to_string())),
+            Ok(()) => self.console_info(format!("Abriendo {url}")),
+            Err(error) => self.console_error(format!("No pude abrir el navegador: {error}")),
         }
     }
 
@@ -295,12 +324,11 @@ impl Worker {
         self.settings.normalize();
 
         match self.settings.save(&self.paths.settings_file()) {
-            Ok(()) => self.notify(Notice::success("Ajustes guardados")),
-            Err(error) => self.notify(Notice::error(format!("No se pudieron guardar: {error}"))),
+            Ok(()) => self.console_ok("Ajustes guardados"),
+            Err(error) => self.console_error(format!("No pude guardar los ajustes: {error}")),
         }
 
         self.supervisor.apply_settings(self.settings.clone());
-        self.refresh_phpmyadmin_state();
         self.emit_settings();
         self.emit_snapshot();
     }
@@ -323,16 +351,7 @@ impl Worker {
         }
 
         let _ = self.supervisor.restart(ServiceId::Apache);
-    }
-
-    fn reload_stack_if_needed(&mut self) {
-        if self.supervisor.stack_root_path() != self.settings.stack_root {
-            self.supervisor.reload_stack();
-        }
-    }
-
-    fn refresh_phpmyadmin_state(&mut self) {
-        self.supervisor.reload_stack();
+        self.console_info("Apache reiniciado para aplicar la nueva configuracion");
     }
 
     fn start_autostart(&mut self) {
@@ -347,6 +366,7 @@ impl Worker {
 
         self.supervisor.tick();
         self.emit_snapshot();
+        self.console_info("Servicios de inicio automatico procesados");
     }
 
     fn auto_backup_if_due(&mut self) {
@@ -365,29 +385,43 @@ impl Worker {
             return;
         }
 
-        self.log.info("iniciando respaldo automatico");
+        self.console_info("Iniciando respaldo automatico");
         self.create_backup(true);
     }
 
-    fn notify_external_left(&mut self) {
-        let external = self.supervisor.external_services();
-        if external.is_empty() {
-            return;
-        }
-
-        let names = external
-            .iter()
-            .map(|id| id.label())
-            .collect::<Vec<&str>>()
-            .join(", ");
-
-        self.notify(Notice::info(format!(
-            "{names} sigue activo porque lo inicio otro programa"
-        )));
+    fn console_info(&mut self, message: impl Into<String>) {
+        self.console(ConsoleLevel::Info, message);
     }
 
-    fn notify(&mut self, notice: Notice) {
-        self.emit(Event::Notice(notice));
+    fn console_ok(&mut self, message: impl Into<String>) {
+        self.console(ConsoleLevel::Success, message);
+    }
+
+    fn console_warn(&mut self, message: impl Into<String>) {
+        self.console(ConsoleLevel::Warning, message);
+    }
+
+    fn console_error(&mut self, message: impl Into<String>) {
+        self.console(ConsoleLevel::Error, message);
+    }
+
+    fn console(&mut self, level: ConsoleLevel, message: impl Into<String>) {
+        let text = message.into();
+        match level {
+            ConsoleLevel::Info | ConsoleLevel::Success => self.log.info(&text),
+            ConsoleLevel::Warning => self.log.warn(&text),
+            ConsoleLevel::Error => self.log.error(&text),
+        }
+
+        self.emit(Event::Console(ConsoleLine::new(level, text.clone())));
+        self.emit(Event::Notice(Notice {
+            level: match level {
+                ConsoleLevel::Info | ConsoleLevel::Warning => NoticeLevel::Info,
+                ConsoleLevel::Success => NoticeLevel::Success,
+                ConsoleLevel::Error => NoticeLevel::Error,
+            },
+            text,
+        }));
     }
 
     fn emit(&mut self, event: Event) {

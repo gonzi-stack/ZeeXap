@@ -112,15 +112,7 @@ fn describe(confirm: &Confirm) -> Description {
             danger: false,
             project_link: true,
         },
-        Confirm::StopAll => Description {
-            title: "Detener todos los servicios",
-            body: String::from(
-                "Apache, la base de datos y PHP dejaran de responder. Los datos ya guardados no se pierden. Los procesos que zeexap no inicio, como los de XAMPP, se dejan intactos.",
-            ),
-            accept: "Detener todo",
-            danger: true,
-            project_link: false,
-        },
+
         Confirm::CloseWithServices => Description {
             title: "Cerrar el panel",
             body: String::from(
@@ -130,14 +122,6 @@ fn describe(confirm: &Confirm) -> Description {
             danger: false,
             project_link: false,
         },
-        Confirm::ExitAll => Description {
-            title: "Salir y detener todo",
-            body: String::from(
-                "Se detendran los servicios que zeexap inicio y la aplicacion se cerrara. Los procesos de otras instalaciones, como XAMPP, siguen activos.",
-            ),
-            accept: "Salir",
-            danger: true,
-            project_link: false,
-        },
+
     }
 }

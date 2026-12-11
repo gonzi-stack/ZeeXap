@@ -1,16 +1,24 @@
 use eframe::egui::{self, Color32, Response, RichText, Sense, Vec2};
-use zeexap_core::service::{ServiceState, ServiceStatus};
+use zeexap_core::service::ServiceState;
 
 use crate::theme;
 
+const CARD_HORIZONTAL_MARGIN: f32 = 16.0;
+
 pub fn card<R>(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui) -> R) -> egui::InnerResponse<R> {
-    theme::card_frame(ui).show(ui, add)
+    let inner_width = (ui.available_width() - CARD_HORIZONTAL_MARGIN).max(180.0);
+
+    theme::card_frame(ui).show(ui, |ui| {
+        ui.set_width(inner_width);
+        add(ui)
+    })
 }
 
 pub fn status_dot(ui: &mut egui::Ui, color: Color32) -> Response {
-    let size = Vec2::splat(12.0);
+    let size = Vec2::splat(14.0);
     let (rect, response) = ui.allocate_exact_size(size, Sense::hover());
-    ui.painter().circle_filled(rect.center(), rect.height() * 0.32, color);
+    ui.painter()
+        .circle_filled(rect.center(), rect.height() * 0.32, color);
     response
 }
 
@@ -28,11 +36,21 @@ pub fn pill(ui: &mut egui::Ui, text: &str, color: Color32) {
 }
 
 pub fn state_pill(ui: &mut egui::Ui, state: &ServiceState) {
-    pill(ui, &state.label(), theme::status_color(state));
+    pill(ui, &friendly_state(state), theme::status_color(state));
+}
+
+fn friendly_state(state: &ServiceState) -> String {
+    match state {
+        ServiceState::Running => String::from("Funcionando"),
+        ServiceState::Starting => String::from("Arrancando"),
+        ServiceState::Stopping => String::from("Deteniendo"),
+        ServiceState::Stopped => String::from("Detenido"),
+        ServiceState::Failed(_) => String::from("Con problemas"),
+    }
 }
 
 pub fn muted(ui: &mut egui::Ui, text: &str) -> Response {
-    ui.label(RichText::new(text).color(theme::MUTED).size(12.0))
+    ui.label(RichText::new(text).color(theme::MUTED).size(12.5))
 }
 
 pub fn field_label(ui: &mut egui::Ui, text: &str) {
@@ -41,53 +59,9 @@ pub fn field_label(ui: &mut egui::Ui, text: &str) {
 
 pub fn key_value(ui: &mut egui::Ui, key: &str, value: &str) {
     ui.horizontal(|ui| {
-        ui.label(RichText::new(key).color(theme::MUTED).size(12.0));
-        ui.label(RichText::new(value).size(12.0));
+        ui.label(RichText::new(key).color(theme::MUTED).size(12.5));
+        ui.label(RichText::new(value).size(12.5));
     });
-}
-
-pub fn port_line(ui: &mut egui::Ui, status: &ServiceStatus) {
-    if status.embedded {
-        key_value(ui, "Conexion", "se ejecuta dentro de Apache");
-        return;
-    }
-
-    let text = match status.port_changed() {
-        true => format!(
-            "puerto {} (preferido {} ocupado)",
-            status.port, status.preferred_port
-        ),
-        false => format!("puerto {}", status.port),
-    };
-
-    key_value(ui, "Conexion", &text);
-}
-
-pub fn uptime_label(seconds: u64) -> String {
-    if seconds < 60 {
-        return format!("{seconds}s");
-    }
-
-    let minutes = seconds / 60;
-    if minutes < 60 {
-        return format!("{minutes}m");
-    }
-
-    let hours = minutes / 60;
-    let rest = minutes % 60;
-    format!("{hours}h {rest}m")
-}
-
-pub fn danger_button(ui: &mut egui::Ui, text: &str) -> Response {
-    let button = egui::Button::new(RichText::new(text).color(Color32::WHITE))
-        .fill(theme::DANGER);
-    ui.add_sized([180.0, 32.0], button)
-}
-
-pub fn accent_button(ui: &mut egui::Ui, text: &str) -> Response {
-    let button = egui::Button::new(RichText::new(text).color(Color32::WHITE).strong())
-        .fill(theme::ACCENT);
-    ui.add_sized([180.0, 32.0], button)
 }
 
 pub fn notice_box(ui: &mut egui::Ui, text: &str, color: Color32) {
@@ -99,4 +73,34 @@ pub fn notice_box(ui: &mut egui::Ui, text: &str, color: Color32) {
         .show(ui, |ui| {
             ui.label(RichText::new(text).size(12.5).color(color));
         });
+}
+
+pub fn primary_button(ui: &mut egui::Ui, text: &str) -> Response {
+    let button = egui::Button::new(
+        RichText::new(text)
+            .size(15.0)
+            .color(Color32::WHITE)
+            .strong(),
+    )
+    .fill(theme::ACCENT)
+    .min_size(Vec2::new(120.0, 36.0));
+
+    ui.add(button)
+}
+
+pub fn secondary_button(ui: &mut egui::Ui, text: &str) -> Response {
+    ui.add_sized([116.0, 36.0], egui::Button::new(RichText::new(text).size(14.0)))
+}
+
+pub fn accent_button(ui: &mut egui::Ui, text: &str) -> Response {
+    let button = egui::Button::new(
+        RichText::new(text)
+            .size(14.0)
+            .color(Color32::WHITE)
+            .strong(),
+    )
+    .fill(theme::ACCENT)
+    .min_size(Vec2::new(150.0, 34.0));
+
+    ui.add(button)
 }

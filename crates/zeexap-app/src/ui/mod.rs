@@ -1,24 +1,26 @@
 pub mod backups;
+pub mod console;
 pub mod dashboard;
 pub mod logs;
 pub mod modals;
 pub mod nav;
 pub mod repair;
-pub mod services;
 pub mod settings;
 pub mod widgets;
 
 use eframe::egui::{self, RichText};
 
-use crate::state::{Action, AppView};
-use crate::theme;
+use crate::state::{Action, AppView, Tab};
+
 
 pub fn draw(ui: &mut egui::Ui, view: &mut AppView, actions: &mut Vec<Action>) {
     nav::draw(ui, view, actions);
 
     egui::CentralPanel::default().show(ui, |ui| {
-        header(ui, view, actions);
-        ui.add_space(8.0);
+        if view.tab != Tab::Dashboard {
+            header(ui, view, actions);
+        }
+
         modals::busy(ui, view);
 
         let confirm = view.confirm.clone();
@@ -33,41 +35,22 @@ pub fn draw(ui: &mut egui::Ui, view: &mut AppView, actions: &mut Vec<Action>) {
 
 fn header(ui: &mut egui::Ui, view: &AppView, actions: &mut Vec<Action>) {
     ui.horizontal(|ui| {
+        if !Tab::NAV.contains(&view.tab) {
+            if ui.button("< Volver").clicked() {
+                actions.push(Action::SwitchTab(Tab::Dashboard));
+            }
+
+            ui.add_space(4.0);
+        }
         ui.vertical(|ui| {
-            ui.label(RichText::new(view.tab.label()).size(22.0).strong());
+            ui.label(RichText::new(view.tab.label()).size(20.0).strong());
             widgets::muted(ui, view.tab.caption());
         });
     });
 
-    if !view.settings_dirty {
-        ui.add_space(4.0);
-        ui.separator();
-        return;
-    }
-
     ui.add_space(6.0);
-    ui.horizontal(|ui| {
-        let save = egui::Button::new(
-            RichText::new("Guardar cambios")
-                .color(egui::Color32::WHITE)
-                .strong(),
-        )
-        .fill(theme::ACCENT)
-        .min_size(egui::vec2(150.0, 30.0));
-
-        if ui.add(save).clicked() {
-            actions.push(Action::SaveSettings);
-        }
-
-        if ui.button("Descartar").clicked() {
-            actions.push(Action::ResetSettings);
-        }
-
-        widgets::muted(ui, "hay cambios sin guardar");
-    });
-
-    ui.add_space(4.0);
     ui.separator();
+    ui.add_space(4.0);
 }
 
 fn body(ui: &mut egui::Ui, view: &mut AppView, actions: &mut Vec<Action>) {
@@ -75,12 +58,12 @@ fn body(ui: &mut egui::Ui, view: &mut AppView, actions: &mut Vec<Action>) {
         .auto_shrink([false, false])
         .show(ui, |ui| {
             match view.tab {
-                crate::state::Tab::Dashboard => dashboard::draw(ui, view, actions),
-                crate::state::Tab::Services => services::draw(ui, view, actions),
-                crate::state::Tab::Backups => backups::draw(ui, view, actions),
-                crate::state::Tab::Repair => repair::draw(ui, view, actions),
-                crate::state::Tab::Settings => settings::draw(ui, view, actions),
-                crate::state::Tab::Logs => logs::draw(ui, view, actions),
+                Tab::Dashboard => dashboard::draw(ui, view, actions),
+                Tab::Console => console::draw(ui, view, actions),
+                Tab::Logs => logs::draw(ui, view, actions),
+                Tab::Backups => backups::draw(ui, view, actions),
+                Tab::Repair => repair::draw(ui, view, actions),
+                Tab::Settings => settings::draw(ui, view, actions),
             }
         });
 }

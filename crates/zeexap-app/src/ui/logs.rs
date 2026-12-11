@@ -1,18 +1,27 @@
 use eframe::egui::{self, RichText};
-
 use zeexap_core::service::ServiceId;
 
 use crate::state::{Action, AppView};
+use crate::theme;
 use crate::ui::widgets;
+
+const VISIBLE: [ServiceId; 2] = [ServiceId::Apache, ServiceId::Mysql];
+
+fn friendly(id: ServiceId) -> &'static str {
+    match id {
+        ServiceId::Apache => "Servidor web (Apache)",
+        _ => "Base de datos (MariaDB)",
+    }
+}
 
 pub fn draw(ui: &mut egui::Ui, view: &mut AppView, actions: &mut Vec<Action>) {
     widgets::card(ui, |ui| {
         ui.horizontal(|ui| {
             ui.vertical(|ui| {
-                ui.label(RichText::new("Registros de servicios").size(17.0).strong());
+                ui.label(RichText::new("Registros tecnicos").size(18.0).strong());
                 widgets::muted(
                     ui,
-                    "Salida de los procesos y errores recientes generados por zeexap.",
+                    "Es la salida cruda de Apache y MariaDB. Para mensajes entendibles usa la Consola.",
                 );
             });
 
@@ -26,7 +35,7 @@ pub fn draw(ui: &mut egui::Ui, view: &mut AppView, actions: &mut Vec<Action>) {
 
     ui.add_space(12.0);
 
-    for id in ServiceId::ALL {
+    for id in VISIBLE {
         let status = match view.snapshot.status(id) {
             Some(status) => status,
             None => continue,
@@ -34,20 +43,20 @@ pub fn draw(ui: &mut egui::Ui, view: &mut AppView, actions: &mut Vec<Action>) {
 
         widgets::card(ui, |ui| {
             ui.horizontal(|ui| {
-                widgets::status_dot(ui, crate::theme::status_color(&status.state));
-                ui.label(RichText::new(id.label()).size(15.0).strong());
+                widgets::status_dot(ui, theme::status_color(&status.state));
+                ui.label(RichText::new(friendly(id)).size(16.0).strong());
                 widgets::state_pill(ui, &status.state);
             });
 
             if status.log_tail.is_empty() {
                 ui.add_space(6.0);
-                widgets::muted(ui, "Sin lineas registradas.");
+                widgets::muted(ui, "Todavia no hay lineas registradas.");
                 return;
             }
 
             ui.add_space(6.0);
             egui::ScrollArea::vertical()
-                .max_height(200.0)
+                .max_height(220.0)
                 .auto_shrink([false, true])
                 .stick_to_bottom(true)
                 .show(ui, |ui| {
