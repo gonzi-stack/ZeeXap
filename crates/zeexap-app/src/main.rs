@@ -2,6 +2,7 @@
 
 mod app;
 mod bridge;
+mod diagnose;
 mod state;
 mod theme;
 mod ui;
@@ -23,6 +24,11 @@ fn main() -> eframe::Result<()> {
     ));
 
     let settings = Settings::load(&paths.settings_file());
+
+    if std::env::args().any(|argument| argument == "--diagnostico") {
+        std::process::exit(diagnose::run(&paths, &settings));
+    }
+
     let window_title = format!("zeexap {}", zeexap_core::APP_VERSION);
     let ui_state = paths.data().join("ui");
 

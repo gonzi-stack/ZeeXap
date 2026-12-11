@@ -1,0 +1,16 @@
+[mysqld]
+port={{MYSQL_PORT}}
+tmpdir="{{TMP_DIR}}"
+log-error="{{ERROR_LOG}}"
+pid-file="{{PID_FILE}}"
+skip-name-resolve
+local-infile=0
+{{EXTRA_SETTINGS}}
+
+[client]
+port={{MYSQL_PORT}}
+host=127.0.0.1
+default-character-set=utf8mb4
+
+[mysql]
+default-character-set=utf8mb4

@@ -133,6 +133,8 @@ pub struct SupervisorSnapshot {
     pub site_url: Option<String>,
     pub stack_root: Option<String>,
     pub stack_valid: bool,
+    pub mysql_data_dir: Option<String>,
+    pub mysql_config_file: Option<String>,
 }
 
 impl SupervisorSnapshot {

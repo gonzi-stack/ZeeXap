@@ -39,6 +39,22 @@ fn stack_card(ui: &mut egui::Ui, view: &mut AppView, actions: &mut Vec<Action>) 
                 false => "no se detecto",
             },
         );
+        widgets::key_value(
+            ui,
+            "Datos de MariaDB",
+            view.snapshot
+                .mysql_data_dir
+                .as_deref()
+                .unwrap_or("deteccion automatica"),
+        );
+        widgets::key_value(
+            ui,
+            "Configuracion base",
+            view.snapshot
+                .mysql_config_file
+                .as_deref()
+                .unwrap_or("plantilla interna de zeexap"),
+        );
 
         ui.add_space(8.0);
         ui.horizontal_wrapped(|ui| {

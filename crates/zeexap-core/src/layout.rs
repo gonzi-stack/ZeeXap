@@ -127,6 +127,7 @@ pub struct StackLayout {
     pub mysql_dump: Option<PathBuf>,
     pub mysql_check: Option<PathBuf>,
     pub mysql_install: Option<PathBuf>,
+    pub mysql_config: Option<PathBuf>,
     pub php_exe: Option<PathBuf>,
     pub php_ini: Option<PathBuf>,
     pub php_module: Option<PhpModule>,
@@ -143,18 +144,21 @@ impl StackLayout {
         let mysql_root = mysql_exe.parent()?.parent()?.to_path_buf();
         let php_exe = first_existing(root, &PHP_RELATIVE);
         let php_module = detect_php_module(&php_exe);
+        let mysql_config = crate::mysql_ini::find_config(&mysql_root);
+        let mysql_data = resolve_mysql_datadir(&mysql_root, mysql_config.as_deref());
 
         Some(Self {
             root: root.to_path_buf(),
             apache_modules: apache_root.join("modules"),
             apache_exe,
             apache_root,
-            mysql_data: mysql_root.join("data"),
+            mysql_data,
             mysql_dump: probe_tool(&mysql_root, "mysqldump"),
             mysql_check: probe_tool(&mysql_root, "mysqlcheck"),
             mysql_install: probe_install_tool(&mysql_root),
             mysql_exe,
             mysql_root,
+            mysql_config,
             php_ini: php_exe
                 .as_ref()
                 .and_then(|exe| exe.parent())
@@ -276,6 +280,24 @@ fn probe_install_tool(mysql_root: &Path) -> Option<PathBuf> {
     ];
 
     candidates.into_iter().find(|path| path.is_file())
+}
+
+fn resolve_mysql_datadir(mysql_root: &Path, config: Option<&Path>) -> PathBuf {
+    let fallback = mysql_root.join("data");
+    let config_path = match config {
+        Some(path) => path,
+        None => return fallback,
+    };
+
+    let text = match fsutil::read_text_optional(config_path) {
+        Some(text) => text,
+        None => return fallback,
+    };
+
+    match crate::mysql_ini::parse_datadir(&text, mysql_root) {
+        Some(datadir) => datadir,
+        None => fallback,
+    }
 }
 
 fn detect_php_module(php_exe: &Option<PathBuf>) -> Option<PhpModule> {

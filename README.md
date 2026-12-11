@@ -7,7 +7,8 @@ Version actual: 0.1.0 (Windows; la base es multiplataforma y compila para Linux)
 ## Caracteristicas
 
 - Arranque y parada de Apache, MariaDB/MySQL y PHP desde una sola ventana.
-- PHP se carga como modulo de Apache cuando la pila lo incluye (php8apache2_4.dll), y si no existe cae a FastCGI con php-cgi.
+- MariaDB se configura a partir del `my.ini` que ya trae la pila: se respeta su `datadir`, su tamano de redo log y el resto de ajustes de InnoDB, y solo se sobrescriben puerto, temporales y registros. Asi zeexap usa la misma base de datos que XAMPP en lugar de una carpeta distinta.
+- PhpMyAdmin, Apache y PHP se cargan igual: PHP como modulo de Apache cuando la pila lo incluye (php8apache2_4.dll), y si no existe cae a FastCGI con php-cgi.
 - Deteccion de puertos ocupados: si el puerto preferido esta en uso, zeexap busca el siguiente libre y lo muestra en pantalla.
 - Boton phpMyAdmin que abre `http://127.0.0.1:{puerto}/phpmyadmin/` y opcion de descargar la ultima version oficial si no esta instalado.
 - Respaldos automaticos cada X minutos, con politica de retencion, creacion manual y restauracion de cualquier copia anterior.
@@ -50,12 +51,20 @@ cargo run -p zeexap-core --example self_check
 
 ## Uso rapido
 
-1. Abre zeexap y revisa la ruta de la pila en Ajustes.
+1. Abre zeexap y revisa la ruta de la pila en Ajustes. Ahi tambien se muestran el directorio de datos de MariaDB y el `my.ini` que se toma como base.
 2. Pulsa Levantar todo. Los puertos reales aparecen en cada tarjeta de servicio.
 3. Usa Abrir phpMyAdmin para administrar las bases de datos.
 4. Configura Respaldos automaticos con el intervalo y la cantidad de copias que quieras conservar.
 5. Si algo falla, abre Reparacion y ejecuta Analizar y reparar.
 6. Al cerrar la ventana los servicios siguen activos. Vuelve a abrir zeexap o pulsa Salir para detenerlos.
+
+## Diagnostico rapido
+
+```powershell
+.\zeexap.exe --diagnostico
+```
+
+Escribe en `%APPDATA%\zeexap\logs\diagnostico.txt` la pila detectada, las rutas de cada binario, el `my.ini` de la pila, el directorio de datos, el `my.ini` generado y los valores efectivos de `datadir`, puerto y ajustes de InnoDB. No arranca ni modifica ningun servicio.
 
 ## Estructura
 
