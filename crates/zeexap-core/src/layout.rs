@@ -161,6 +161,7 @@ pub struct StackLayout {
     pub mercury_config: Option<PathBuf>,
     pub tomcat_exe: Option<PathBuf>,
     pub tomcat_config: Option<PathBuf>,
+    pub tomcat_config_port: Option<u16>,
     pub htdocs: PathBuf,
     pub phpmyadmin: Option<PathBuf>,
 }
@@ -203,6 +204,7 @@ impl StackLayout {
             mercury_config: first_existing(root, &MERCURY_CONFIG),
             tomcat_exe: first_existing(root, &TOMCAT_RELATIVE),
             tomcat_config: first_existing(root, &TOMCAT_CONFIG),
+            tomcat_config_port: tomcat_connector_port(Some(root)),
             htdocs: resolve_docroot(root),
             phpmyadmin: locate_phpmyadmin(root),
         })
@@ -308,6 +310,26 @@ fn probe_tool(mysql_root: &Path, name: &str) -> Option<PathBuf> {
     ];
 
     candidates.into_iter().find(|path| path.is_file())
+}
+
+fn tomcat_connector_port(root: Option<&Path>) -> Option<u16> {
+    let root = root?;
+    let text = fsutil::read_text_optional(&root.join("tomcat/conf/server.xml"))?;
+    let marker = "<Connector port=";
+    let start = text.find(marker)? + marker.len();
+    let rest = text.get(start..)?;
+    let digits: String = rest
+        .trim_start()
+        .trim_start_matches('"')
+        .chars()
+        .take_while(|character| character.is_ascii_digit())
+        .collect();
+
+    if digits.is_empty() {
+        return None;
+    }
+
+    digits.parse::<u16>().ok()
 }
 
 fn probe_install_tool(mysql_root: &Path) -> Option<PathBuf> {

@@ -87,11 +87,15 @@ impl Supervisor {
     }
 
     pub(crate) fn preferred_port(&self, id: ServiceId) -> u16 {
-        if id != ServiceId::Mysql {
-            return self.settings.port_for(id);
+        match id {
+            ServiceId::Mysql => preferred_mysql_port(&self.settings, &self.stack),
+            ServiceId::Tomcat => self
+                .stack
+                .as_ref()
+                .and_then(|stack| stack.tomcat_config_port)
+                .unwrap_or_else(|| self.settings.port_for(id)),
+            _ => self.settings.port_for(id),
         }
-
-        preferred_mysql_port(&self.settings, &self.stack)
     }
 
     pub fn service_ports(&self) -> ServicePorts {
