@@ -9,6 +9,9 @@ use crate::service::ServiceId;
 pub const DEFAULT_HTTP_PORT: u16 = 8080;
 pub const DEFAULT_MYSQL_PORT: u16 = 3307;
 pub const DEFAULT_PHP_PORT: u16 = 9000;
+pub const DEFAULT_FTP_PORT: u16 = 21;
+pub const DEFAULT_MAIL_PORT: u16 = 25;
+pub const DEFAULT_TOMCAT_PORT: u16 = 8081;
 pub const MIN_PORT: u16 = 1024;
 pub const MIN_BACKUP_INTERVAL: u32 = 5;
 pub const MAX_BACKUP_INTERVAL: u32 = 20_160;
@@ -43,6 +46,9 @@ pub struct Settings {
     pub mysql_port: u16,
     pub mysql_port_custom: bool,
     pub php_port: u16,
+    pub ftp_port: u16,
+    pub mail_port: u16,
+    pub tomcat_port: u16,
     pub auto_backup_enabled: bool,
     pub auto_backup_interval_minutes: u32,
     pub auto_backup_keep: usize,
@@ -62,6 +68,9 @@ impl Default for Settings {
             mysql_port: DEFAULT_MYSQL_PORT,
             mysql_port_custom: false,
             php_port: DEFAULT_PHP_PORT,
+            ftp_port: DEFAULT_FTP_PORT,
+            mail_port: DEFAULT_MAIL_PORT,
+            tomcat_port: DEFAULT_TOMCAT_PORT,
             auto_backup_enabled: false,
             auto_backup_interval_minutes: 720,
             auto_backup_keep: 5,
@@ -105,6 +114,9 @@ impl Settings {
         self.http_port = clamp_port(self.http_port, DEFAULT_HTTP_PORT);
         self.mysql_port = clamp_port(self.mysql_port, DEFAULT_MYSQL_PORT);
         self.php_port = clamp_port(self.php_port, DEFAULT_PHP_PORT);
+        self.ftp_port = clamp_port(self.ftp_port, DEFAULT_FTP_PORT);
+        self.mail_port = clamp_port(self.mail_port, DEFAULT_MAIL_PORT);
+        self.tomcat_port = clamp_port(self.tomcat_port, DEFAULT_TOMCAT_PORT);
         self.auto_backup_interval_minutes = self
             .auto_backup_interval_minutes
             .clamp(MIN_BACKUP_INTERVAL, MAX_BACKUP_INTERVAL);
@@ -118,6 +130,9 @@ impl Settings {
             ServiceId::Apache => self.http_port,
             ServiceId::Mysql => self.mysql_port,
             ServiceId::Php => self.php_port,
+            ServiceId::FileZilla => self.ftp_port,
+            ServiceId::Mercury => self.mail_port,
+            ServiceId::Tomcat => self.tomcat_port,
         }
     }
 
@@ -126,6 +141,9 @@ impl Settings {
             ServiceId::Apache => self.http_port = clamp_port(port, DEFAULT_HTTP_PORT),
             ServiceId::Mysql => self.mysql_port = clamp_port(port, DEFAULT_MYSQL_PORT),
             ServiceId::Php => self.php_port = clamp_port(port, DEFAULT_PHP_PORT),
+            ServiceId::FileZilla => self.ftp_port = clamp_port(port, DEFAULT_FTP_PORT),
+            ServiceId::Mercury => self.mail_port = clamp_port(port, DEFAULT_MAIL_PORT),
+            ServiceId::Tomcat => self.tomcat_port = clamp_port(port, DEFAULT_TOMCAT_PORT),
         }
     }
 

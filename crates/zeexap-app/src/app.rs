@@ -33,6 +33,7 @@ impl ZeexapApp {
         theme::apply(&cc.egui_ctx, settings.theme);
         let bridge = Bridge::spawn(paths, settings.clone(), log.clone(), cc.egui_ctx.clone());
         let mut view = AppView::new(settings);
+        view.tab = crate::startup_tab();
 
         if let Some(error) = bridge.start_error() {
             log.error(error);

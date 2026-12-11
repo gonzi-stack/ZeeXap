@@ -1,22 +1,46 @@
 use serde::{Deserialize, Serialize};
 
-use crate::settings::{DEFAULT_HTTP_PORT, DEFAULT_MYSQL_PORT, DEFAULT_PHP_PORT};
+use crate::settings::{
+    DEFAULT_FTP_PORT, DEFAULT_HTTP_PORT, DEFAULT_MAIL_PORT, DEFAULT_MYSQL_PORT, DEFAULT_PHP_PORT,
+    DEFAULT_TOMCAT_PORT,
+};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 pub enum ServiceId {
     Apache,
     Mysql,
     Php,
+    FileZilla,
+    Mercury,
+    Tomcat,
 }
 
 impl ServiceId {
-    pub const ALL: [ServiceId; 3] = [ServiceId::Apache, ServiceId::Mysql, ServiceId::Php];
+    pub const ALL: [ServiceId; 6] = [
+        ServiceId::Apache,
+        ServiceId::Mysql,
+        ServiceId::FileZilla,
+        ServiceId::Mercury,
+        ServiceId::Tomcat,
+        ServiceId::Php,
+    ];
+
+    pub const SHOWN: [ServiceId; 5] = [
+        ServiceId::Apache,
+        ServiceId::Mysql,
+        ServiceId::FileZilla,
+        ServiceId::Mercury,
+        ServiceId::Tomcat,
+    ];
 
     pub fn label(self) -> &'static str {
         match self {
             Self::Apache => "Apache",
-            Self::Mysql => "MariaDB / MySQL",
-            Self::Php => "PHP FastCGI",
+            Self::Mysql => "MySQL",
+            Self::Php => "PHP",
+            Self::FileZilla => "FileZilla",
+            Self::Mercury => "Mercury",
+            Self::Tomcat => "Tomcat",
         }
     }
 
@@ -25,6 +49,9 @@ impl ServiceId {
             Self::Apache => "apache",
             Self::Mysql => "mysql",
             Self::Php => "php",
+            Self::FileZilla => "filezilla",
+            Self::Mercury => "mercury",
+            Self::Tomcat => "tomcat",
         }
     }
 
@@ -33,15 +60,25 @@ impl ServiceId {
             Self::Apache => DEFAULT_HTTP_PORT,
             Self::Mysql => DEFAULT_MYSQL_PORT,
             Self::Php => DEFAULT_PHP_PORT,
+            Self::FileZilla => DEFAULT_FTP_PORT,
+            Self::Mercury => DEFAULT_MAIL_PORT,
+            Self::Tomcat => DEFAULT_TOMCAT_PORT,
         }
     }
 
     pub fn hint(self) -> &'static str {
         match self {
-            Self::Apache => "Servidor web que publica tus proyectos de la carpeta htdocs.",
-            Self::Mysql => "Motor de base de datos para tus aplicaciones.",
-            Self::Php => "Interprete PHP que Apache usa para ejecutar tus scripts.",
+            Self::Apache => "Servidor web",
+            Self::Mysql => "Base de datos",
+            Self::Php => "Interprete PHP",
+            Self::FileZilla => "Servidor FTP",
+            Self::Mercury => "Servidor de correo",
+            Self::Tomcat => "Servidor de aplicaciones Java",
         }
+    }
+
+    pub fn is_auxiliary(self) -> bool {
+        matches!(self, Self::FileZilla | Self::Mercury | Self::Tomcat)
     }
 
     pub fn from_slug(slug: &str) -> Option<Self> {

@@ -26,11 +26,11 @@ pub fn apply(ctx: &egui::Context, choice: ThemeChoice) {
     ctx.all_styles_mut(|style| {
         style.spacing.item_spacing = Vec2::new(10.0, 8.0);
         style.spacing.button_padding = Vec2::new(12.0, 7.0);
-        style.visuals.window_corner_radius = CornerRadius::same(12);
+        style.visuals.window_corner_radius = CornerRadius::same(10);
         style.visuals.menu_corner_radius = CornerRadius::same(10);
-        style.visuals.widgets.inactive.corner_radius = CornerRadius::same(8);
-        style.visuals.widgets.hovered.corner_radius = CornerRadius::same(8);
-        style.visuals.widgets.active.corner_radius = CornerRadius::same(8);
+        style.visuals.widgets.inactive.corner_radius = CornerRadius::same(6);
+        style.visuals.widgets.hovered.corner_radius = CornerRadius::same(6);
+        style.visuals.widgets.active.corner_radius = CornerRadius::same(6);
         style.visuals.selection.bg_fill = ACCENT;
         style.visuals.selection.stroke = Stroke::new(1.0, Color32::WHITE);
         style.visuals.hyperlink_color = ACCENT;
@@ -66,7 +66,7 @@ pub fn card_frame(ui: &egui::Ui) -> egui::Frame {
     egui::Frame::new()
         .fill(fill)
         .stroke(Stroke::new(1.0, border))
-        .corner_radius(CornerRadius::same(12))
+        .corner_radius(CornerRadius::same(10))
         .inner_margin(egui::Margin::symmetric(14, 12))
 }
 

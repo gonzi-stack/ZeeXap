@@ -2,90 +2,68 @@ use eframe::egui::{self, Color32, RichText};
 use zeexap_core::commands::ConsoleLevel;
 
 use crate::state::{Action, AppView};
-use crate::theme;
 use crate::ui::widgets;
 
+const CONSOLE_BG: Color32 = Color32::from_rgb(0x0B, 0x0B, 0x0B);
+const CONSOLE_TEXT: Color32 = Color32::from_rgb(0xD8, 0xD8, 0xD8);
+
 pub fn draw(ui: &mut egui::Ui, view: &mut AppView, actions: &mut Vec<Action>) {
-    widgets::card(ui, |ui| {
-        ui.horizontal(|ui| {
-            ui.vertical(|ui| {
-                ui.label(RichText::new("Consola de zeexap").size(18.0).strong());
-                widgets::muted(ui, "Cada accion queda registrada aqui con su nivel.");
-            });
-
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui.button("Limpiar").clicked() {
-                    actions.push(Action::ClearConsole);
-                }
-
-                if ui.button("Actualizar").clicked() {
-                    actions.push(Action::Refresh);
-                }
-            });
-        });
-
-        ui.add_space(8.0);
-        legend(ui);
-        ui.add_space(8.0);
-        lines(ui, view);
-    });
-}
-
-fn legend(ui: &mut egui::Ui) {
-    ui.horizontal_wrapped(|ui| {
-        for level in [
-            ConsoleLevel::Info,
-            ConsoleLevel::Success,
-            ConsoleLevel::Warning,
-            ConsoleLevel::Error,
-        ] {
-            widgets::pill(ui, level.label(), color(level));
+    ui.horizontal(|ui| {
+        if ui.button("Limpiar").clicked() {
+            actions.push(Action::ClearConsole);
         }
+
+        widgets::muted(ui, "salida en vivo de los servicios");
     });
-}
 
-fn lines(ui: &mut egui::Ui, view: &AppView) {
-    if view.console.is_empty() {
-        widgets::notice_box(
-            ui,
-            "Todavia no hay actividad. Inicia un servicio o abre phpMyAdmin para ver mensajes.",
-            theme::ACCENT,
-        );
-        return;
-    }
+    ui.add_space(6.0);
 
-    egui::ScrollArea::vertical()
-        .max_height(520.0)
-        .auto_shrink([false, true])
-        .stick_to_bottom(true)
+    let height = (ui.available_height() - 12.0).max(260.0);
+
+    egui::Frame::new()
+        .fill(CONSOLE_BG)
+        .stroke(egui::Stroke::new(1.0, Color32::from_rgb(0x22, 0x22, 0x22)))
+        .corner_radius(6)
+        .inner_margin(egui::Margin::symmetric(10, 8))
         .show(ui, |ui| {
-            for line in &view.console {
-                egui::Frame::new()
-                    .fill(ui.visuals().faint_bg_color)
-                    .corner_radius(6)
-                    .inner_margin(egui::Margin::symmetric(8, 5))
-                    .show(ui, |ui| {
-                        ui.horizontal_wrapped(|ui| {
-                            ui.label(
-                                RichText::new(&line.stamp)
-                                    .monospace()
-                                    .size(11.5)
-                                    .color(theme::MUTED),
-                            );
-                            widgets::pill(ui, line.level.label(), color(line.level));
-                            ui.label(RichText::new(&line.message).size(13.0));
-                        });
-                    });
-                ui.add_space(4.0);
-            }
+            egui::ScrollArea::vertical()
+                .auto_shrink([false, false])
+                .max_height(height)
+                .stick_to_bottom(true)
+                .show(ui, |ui| {
+                    if view.console.is_empty() {
+                        ui.label(
+                            RichText::new("esperando salida de los servicios...")
+                                .monospace()
+                                .size(12.5)
+                                .color(Color32::from_rgb(0x77, 0x77, 0x77)),
+                        );
+                        return;
+                    }
+
+                    for line in &view.console {
+                        ui.label(
+                            RichText::new(format!(
+                                "{}  {}  {:<9}  {}",
+                                line.stamp,
+                                line.level.label(),
+                                line.source,
+                                line.message
+                            ))
+                            .monospace()
+                            .size(12.5)
+                            .color(color(line.level)),
+                        );
+                    }
+                });
         });
 }
 
 fn color(level: ConsoleLevel) -> Color32 {
     match level {
-        ConsoleLevel::Info => theme::ACCENT,
-        ConsoleLevel::Success => theme::OK,
-        ConsoleLevel::Warning => theme::WARN,
-        ConsoleLevel::Error => theme::DANGER,
+        ConsoleLevel::Info => CONSOLE_TEXT,
+        ConsoleLevel::Success => Color32::from_rgb(0x6D, 0xD5, 0x8C),
+        ConsoleLevel::Warning => Color32::from_rgb(0xE8, 0xC0, 0x5A),
+        ConsoleLevel::Error => Color32::from_rgb(0xE8, 0x74, 0x74),
     }
 }

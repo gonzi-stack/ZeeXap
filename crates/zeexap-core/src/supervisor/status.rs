@@ -58,6 +58,10 @@ fn is_crash_noise(line: &str) -> bool {
     CRASH_NOISE.iter().any(|needle| lower.contains(needle))
 }
 
+fn exists(path: &Option<std::path::PathBuf>) -> bool {
+    path.as_ref().map(|value| value.is_file()).unwrap_or(false)
+}
+
 pub(crate) fn preferred_mysql_port(
     settings: &crate::settings::Settings,
     stack: &Option<crate::layout::StackLayout>,
@@ -235,6 +239,9 @@ impl Supervisor {
             ServiceId::Apache => stack.apache_exe.is_file(),
             ServiceId::Mysql => stack.mysql_exe.is_file(),
             ServiceId::Php => stack.php_exe.as_ref().map(|exe| exe.is_file()).unwrap_or(false),
+            ServiceId::FileZilla => exists(&stack.filezilla_exe),
+            ServiceId::Mercury => exists(&stack.mercury_exe),
+            ServiceId::Tomcat => exists(&stack.tomcat_exe),
         }
     }
 }

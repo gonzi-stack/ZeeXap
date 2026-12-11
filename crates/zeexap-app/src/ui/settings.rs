@@ -47,6 +47,23 @@ fn stack_card(ui: &mut egui::Ui, view: &mut AppView, actions: &mut Vec<Action>) 
                 .as_deref()
                 .unwrap_or("deteccion automatica"),
         );
+        for id in ServiceId::SHOWN {
+            let installed = view
+                .snapshot
+                .status(id)
+                .map(|status| status.installed)
+                .unwrap_or(false);
+
+            widgets::key_value(
+                ui,
+                id.label(),
+                match installed {
+                    true => "encontrado",
+                    false => "no encontrado",
+                },
+            );
+        }
+
         widgets::key_value(
             ui,
             "Configuracion base",
@@ -78,7 +95,7 @@ fn ports_card(ui: &mut egui::Ui, view: &mut AppView) {
         ui.label(RichText::new("Puertos preferidos").size(17.0).strong());
         widgets::muted(
             ui,
-            "Si un puerto esta ocupado, zeexap busca el siguiente libre y lo informa en cada servicio.",
+            "Apache y MySQL buscan otro puerto si el elegido esta ocupado. FileZilla, Mercury y Tomcat usan el puerto de su propia configuracion.",
         );
         ui.add_space(8.0);
 
@@ -86,7 +103,7 @@ fn ports_card(ui: &mut egui::Ui, view: &mut AppView) {
             .num_columns(3)
             .spacing(egui::vec2(14.0, 8.0))
             .show(ui, |ui| {
-                for id in ServiceId::ALL {
+                for id in ServiceId::SHOWN {
                     ui.label(RichText::new(id.label()).size(13.0));
                     let mut port = view.draft.port_for(id);
                     let changed = ui

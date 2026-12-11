@@ -30,6 +30,29 @@ const PHP_RELATIVE: [&str; 6] = [
 
 const DOCROOT_RELATIVE: [&str; 4] = ["htdocs", "www", "apache/htdocs", "public"];
 
+const FILEZILLA_RELATIVE: [&str; 3] = [
+    "FileZillaFTP/FileZillaServer.exe",
+    "FileZillaFTP/FileZilla server.exe",
+    "FileZillaFTP/filezilla_server.exe",
+];
+
+const FILEZILLA_CONFIG: [&str; 2] = [
+    "FileZillaFTP/FileZillaServer.xml",
+    "FileZillaFTP/FileZilla Server.xml",
+];
+
+const MERCURY_RELATIVE: [&str; 2] = ["MercuryMail/mercury.exe", "MercuryMail/Mercury.exe"];
+
+const MERCURY_CONFIG: [&str; 2] = ["MercuryMail/MERCURY.INI", "MercuryMail/mercury.ini"];
+
+const TOMCAT_RELATIVE: [&str; 3] = [
+    "tomcat/bin/startup.bat",
+    "tomcat/bin/startup.sh",
+    "tomcat/bin/tomcat8.exe",
+];
+
+const TOMCAT_CONFIG: [&str; 1] = ["tomcat/conf/server.xml"];
+
 #[derive(Clone, Debug)]
 pub struct AppPaths {
     data: PathBuf,
@@ -132,6 +155,12 @@ pub struct StackLayout {
     pub php_exe: Option<PathBuf>,
     pub php_ini: Option<PathBuf>,
     pub php_module: Option<PhpModule>,
+    pub filezilla_exe: Option<PathBuf>,
+    pub filezilla_config: Option<PathBuf>,
+    pub mercury_exe: Option<PathBuf>,
+    pub mercury_config: Option<PathBuf>,
+    pub tomcat_exe: Option<PathBuf>,
+    pub tomcat_config: Option<PathBuf>,
     pub htdocs: PathBuf,
     pub phpmyadmin: Option<PathBuf>,
 }
@@ -168,6 +197,12 @@ impl StackLayout {
                 .map(|dir| dir.join("php.ini")),
             php_exe,
             php_module,
+            filezilla_exe: first_existing(root, &FILEZILLA_RELATIVE),
+            filezilla_config: first_existing(root, &FILEZILLA_CONFIG),
+            mercury_exe: first_existing(root, &MERCURY_RELATIVE),
+            mercury_config: first_existing(root, &MERCURY_CONFIG),
+            tomcat_exe: first_existing(root, &TOMCAT_RELATIVE),
+            tomcat_config: first_existing(root, &TOMCAT_CONFIG),
             htdocs: resolve_docroot(root),
             phpmyadmin: locate_phpmyadmin(root),
         })

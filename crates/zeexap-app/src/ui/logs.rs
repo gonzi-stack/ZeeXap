@@ -5,24 +5,16 @@ use crate::state::{Action, AppView};
 use crate::theme;
 use crate::ui::widgets;
 
-const VISIBLE: [ServiceId; 2] = [ServiceId::Apache, ServiceId::Mysql];
-
 fn friendly(id: ServiceId) -> &'static str {
-    match id {
-        ServiceId::Apache => "Servidor web (Apache)",
-        _ => "Base de datos (MariaDB)",
-    }
+    id.label()
 }
 
 pub fn draw(ui: &mut egui::Ui, view: &mut AppView, actions: &mut Vec<Action>) {
     widgets::card(ui, |ui| {
         ui.horizontal(|ui| {
             ui.vertical(|ui| {
-                ui.label(RichText::new("Registros tecnicos").size(18.0).strong());
-                widgets::muted(
-                    ui,
-                    "Es la salida cruda de Apache y MariaDB. Para mensajes entendibles usa la Consola.",
-                );
+                ui.label(RichText::new("Registros").size(18.0).strong());
+                widgets::muted(ui, "Salida guardada de cada servicio.");
             });
 
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -35,7 +27,7 @@ pub fn draw(ui: &mut egui::Ui, view: &mut AppView, actions: &mut Vec<Action>) {
 
     ui.add_space(12.0);
 
-    for id in VISIBLE {
+    for id in ServiceId::SHOWN {
         let status = match view.snapshot.status(id) {
             Some(status) => status,
             None => continue,

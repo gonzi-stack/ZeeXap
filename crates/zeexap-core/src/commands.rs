@@ -55,14 +55,16 @@ impl ConsoleLevel {
 pub struct ConsoleLine {
     pub level: ConsoleLevel,
     pub stamp: String,
+    pub source: String,
     pub message: String,
 }
 
 impl ConsoleLine {
-    pub fn new(level: ConsoleLevel, message: impl Into<String>) -> Self {
+    pub fn new(level: ConsoleLevel, source: impl Into<String>, message: impl Into<String>) -> Self {
         Self {
             level,
             stamp: chrono::Local::now().format("%H:%M:%S").to_string(),
+            source: source.into(),
             message: message.into(),
         }
     }

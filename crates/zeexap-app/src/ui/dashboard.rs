@@ -5,12 +5,10 @@ use crate::state::{Action, AppView, Tab};
 use crate::theme;
 use crate::ui::widgets;
 
-const VISIBLE: [ServiceId; 2] = [ServiceId::Apache, ServiceId::Mysql];
-
 pub fn draw(ui: &mut egui::Ui, view: &mut AppView, actions: &mut Vec<Action>) {
-    for id in VISIBLE {
+    for id in ServiceId::SHOWN {
         service_card(ui, view, id, actions);
-        ui.add_space(12.0);
+        ui.add_space(10.0);
     }
 
     more_options(ui, actions);
@@ -28,14 +26,13 @@ fn service_card(ui: &mut egui::Ui, view: &AppView, id: ServiceId, actions: &mut 
     widgets::card(ui, |ui| {
         ui.horizontal(|ui| {
             widgets::status_dot(ui, theme::status_color(&status.state));
-            ui.label(RichText::new(title(id)).size(19.0).strong());
+            ui.label(RichText::new(id.label()).size(19.0).strong());
             widgets::state_pill(ui, &status.state);
-        });
 
-        ui.add_space(4.0);
-        ui.label(RichText::new(description(id, running)).size(14.5));
-        ui.add_space(2.0);
-        widgets::muted(ui, &summary(id, &status));
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                widgets::muted(ui, &connection(id, &status));
+            });
+        });
 
         if let ServiceState::Failed(reason) = &status.state {
             ui.add_space(8.0);
@@ -46,12 +43,12 @@ fn service_card(ui: &mut egui::Ui, view: &AppView, id: ServiceId, actions: &mut 
             ui.add_space(8.0);
             widgets::notice_box(
                 ui,
-                "No encontre este programa en la instalacion. Revisa la carpeta en Ajustes.",
+                "No encontrado en la instalacion.",
                 theme::WARN,
             );
         }
 
-        ui.add_space(12.0);
+        ui.add_space(10.0);
         ui.horizontal(|ui| {
             if !running {
                 ui.add_enabled_ui(!busy && status.installed, |ui| {
@@ -85,44 +82,27 @@ fn service_card(ui: &mut egui::Ui, view: &AppView, id: ServiceId, actions: &mut 
     });
 }
 
-fn title(id: ServiceId) -> &'static str {
-    match id {
-        ServiceId::Apache => "Servidor web",
-        _ => "Base de datos",
-    }
-}
-
-fn description(id: ServiceId, running: bool) -> &'static str {
-    match (id, running) {
-        (ServiceId::Apache, true) => "Tu sitio web esta funcionando.",
-        (ServiceId::Apache, false) => {
-            "El servidor web esta detenido. Pulsa Iniciar para publicar tu sitio."
-        }
-        (_, true) => "La base de datos esta funcionando.",
-        (_, false) => "La base de datos esta detenida. Pulsa Iniciar para poder usarla.",
-    }
-}
-
-fn summary(id: ServiceId, status: &zeexap_core::service::ServiceStatus) -> String {
+fn connection(id: ServiceId, status: &zeexap_core::service::ServiceStatus) -> String {
     if !status.state.is_active() {
-        return String::from("Sin conexion");
+        return String::from("detenido");
     }
 
     match id {
-        ServiceId::Apache => format!("Disponible en http://127.0.0.1:{}", status.port),
-        _ => format!("Escucha en el puerto {}", status.port),
+        ServiceId::Apache => format!("http://127.0.0.1:{}", status.port),
+        _ => format!("puerto {}", status.port),
     }
 }
 
 fn short(reason: &str) -> String {
-    let mut text: String = reason.chars().take(300).collect();
-    if reason.chars().count() > 300 {
+    let mut text: String = reason.chars().take(240).collect();
+    if reason.chars().count() > 240 {
         text.push_str("...");
     }
     text
 }
 
 fn more_options(ui: &mut egui::Ui, actions: &mut Vec<Action>) {
+    ui.add_space(2.0);
     widgets::field_label(ui, "Mas opciones");
 
     ui.horizontal_wrapped(|ui| {

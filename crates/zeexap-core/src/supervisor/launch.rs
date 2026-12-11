@@ -1,4 +1,4 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use crate::config::RenderedConfigs;
 use crate::error::{Result, ZeexapError};
@@ -111,7 +111,94 @@ pub fn build_spec(
                 log_file,
             })
         }
+        ServiceId::FileZilla => auxiliary_spec(
+            stack.filezilla_exe.as_ref(),
+            "FileZilla",
+            Vec::new(),
+            log_file,
+        ),
+        ServiceId::Mercury => auxiliary_spec(
+            stack.mercury_exe.as_ref(),
+            "Mercury",
+            Vec::new(),
+            log_file,
+        ),
+        ServiceId::Tomcat => tomcat_spec(stack, log_file),
     }
+}
+
+fn auxiliary_spec(
+    exe: Option<&PathBuf>,
+    label: &str,
+    args: Vec<String>,
+    log_file: PathBuf,
+) -> Result<SpawnSpec> {
+    let exe = match exe {
+        Some(exe) => exe.clone(),
+        None => {
+            return Err(ZeexapError::ServiceUnavailable(format!(
+                "{label} no esta instalado en la pila detectada"
+            )))
+        }
+    };
+
+    let workdir = exe.parent().map(Path::to_path_buf).unwrap_or_default();
+
+    Ok(SpawnSpec {
+        exe,
+        args,
+        workdir,
+        log_file,
+    })
+}
+
+fn tomcat_spec(stack: &StackLayout, log_file: PathBuf) -> Result<SpawnSpec> {
+    let launcher = match stack.tomcat_exe.as_ref() {
+        Some(path) => path.clone(),
+        None => {
+            return Err(ZeexapError::ServiceUnavailable(String::from(
+                "Tomcat no esta instalado en la pila detectada",
+            )))
+        }
+    };
+
+    let workdir = match launcher.parent() {
+        Some(dir) => dir.to_path_buf(),
+        None => stack.root.clone(),
+    };
+
+    let is_script = launcher
+        .extension()
+        .map(|ext| {
+            let text = ext.to_string_lossy().to_lowercase();
+            text == "bat" || text == "sh"
+        })
+        .unwrap_or(false);
+
+    if !is_script {
+        return Ok(SpawnSpec {
+            exe: launcher,
+            args: Vec::new(),
+            workdir,
+            log_file,
+        });
+    }
+
+    let script = match launcher.file_name() {
+        Some(name) => name.to_string_lossy().to_string(),
+        None => {
+            return Err(ZeexapError::ServiceUnavailable(String::from(
+                "el lanzador de Tomcat no tiene nombre de archivo",
+            )))
+        }
+    };
+
+    Ok(SpawnSpec {
+        exe: PathBuf::from("cmd"),
+        args: vec![String::from("/c"), script],
+        workdir,
+        log_file,
+    })
 }
 
 pub fn mysql_args(my_ini: &Path, port: u16) -> Vec<String> {

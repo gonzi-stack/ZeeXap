@@ -1,3 +1,6 @@
+use std::collections::BTreeMap;
+use std::io::{Read, Seek, SeekFrom};
+use std::path::PathBuf;
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
 use std::time::Duration;
 
@@ -29,6 +32,28 @@ struct Worker {
     paths: AppPaths,
     events: Sender<Event>,
     log: AppLog,
+    tails: BTreeMap<PathBuf, u64>,
+}
+
+const MAX_LINES_PER_TICK: usize = 40;
+
+struct LogSource {
+    id: ServiceId,
+    path: PathBuf,
+}
+
+fn runtime_level(line: &str) -> ConsoleLevel {
+    let lower = line.to_lowercase();
+
+    if lower.contains("error") || lower.contains("fatal") || lower.contains("failed") {
+        return ConsoleLevel::Error;
+    }
+
+    if lower.contains("warn") || lower.contains("aviso") {
+        return ConsoleLevel::Warning;
+    }
+
+    ConsoleLevel::Info
 }
 
 pub fn run(
@@ -45,6 +70,7 @@ pub fn run(
         paths,
         events,
         log,
+        tails: BTreeMap::new(),
     };
 
     worker.announce_start();
@@ -62,6 +88,7 @@ pub fn run(
 
         worker.supervisor.tick();
         worker.auto_backup_if_due();
+        worker.tail_services();
         worker.emit_snapshot();
         ctx.request_repaint();
 
@@ -76,6 +103,7 @@ pub fn run(
 
 impl Worker {
     fn announce_start(&mut self) {
+        self.seed_tails();
         self.console_info(format!("zeexap {} iniciado", zeexap_core::APP_VERSION));
 
         let stack = match self.supervisor.stack() {
@@ -187,6 +215,15 @@ impl Worker {
         self.emit(Event::Busy(None));
         self.emit_snapshot();
         Control::Continue
+    }
+
+    fn seed_tails(&mut self) {
+        for source in self.log_sources() {
+            let length = std::fs::metadata(&source.path)
+                .map(|meta| meta.len())
+                .unwrap_or(0);
+            self.tails.insert(source.path, length);
+        }
     }
 
     fn start_service(&mut self, id: ServiceId) {
@@ -389,8 +426,86 @@ impl Worker {
         self.create_backup(true);
     }
 
-    fn console_info(&mut self, message: impl Into<String>) {
-        self.console(ConsoleLevel::Info, message);
+    fn tail_services(&mut self) {
+        for source in self.log_sources() {
+            self.tail_file(&source);
+        }
+    }
+
+    fn log_sources(&self) -> Vec<LogSource> {
+        let mut sources = Vec::new();
+
+        for id in ServiceId::SHOWN {
+            sources.push(self.source(id, id.slug()));
+
+            match id {
+                ServiceId::Apache => sources.push(self.source(id, "apache-error.log")),
+                ServiceId::Mysql => sources.push(self.source(id, "mysql-error.log")),
+                _ => {}
+            }
+        }
+
+        sources
+    }
+
+    fn source(&self, id: ServiceId, name: &str) -> LogSource {
+        let file = match name.contains('.') {
+            true => name.to_string(),
+            false => format!("{name}.log"),
+        };
+
+        LogSource {
+            id,
+            path: self.paths.logs_dir().join(file),
+        }
+    }
+
+    fn tail_file(&mut self, source: &LogSource) {
+        let mut file = match std::fs::File::open(&source.path) {
+            Ok(file) => file,
+            Err(_) => return,
+        };
+
+        let length = match file.metadata() {
+            Ok(metadata) => metadata.len(),
+            Err(_) => return,
+        };
+
+        let offset = self.tails.get(&source.path).copied().unwrap_or(0);
+        if length <= offset {
+            return;
+        }
+
+        if file.seek(SeekFrom::Start(offset)).is_err() {
+            return;
+        }
+
+        let mut buffer = String::new();
+        if file.read_to_string(&mut buffer).is_err() {
+            return;
+        }
+
+        self.tails.insert(source.path.clone(), length);
+
+        let mut emitted = 0;
+        for line in buffer.lines() {
+            let trimmed = line.trim();
+            if trimmed.is_empty() {
+                continue;
+            }
+
+            let level = runtime_level(trimmed);
+            let entry = ConsoleLine::new(level, source.id.label(), trimmed.to_string());
+            self.emit(Event::Console(entry));
+
+            emitted += 1;
+            if emitted >= MAX_LINES_PER_TICK {
+                break;
+            }
+        }
+    }
+
+    fn console_info(&mut self, message: impl Into<String>) {        self.console(ConsoleLevel::Info, message);
     }
 
     fn console_ok(&mut self, message: impl Into<String>) {
@@ -413,7 +528,11 @@ impl Worker {
             ConsoleLevel::Error => self.log.error(&text),
         }
 
-        self.emit(Event::Console(ConsoleLine::new(level, text.clone())));
+        self.emit(Event::Console(ConsoleLine::new(
+            level,
+            String::from("zeexap"),
+            text.clone(),
+        )));
         self.emit(Event::Notice(Notice {
             level: match level {
                 ConsoleLevel::Info | ConsoleLevel::Warning => NoticeLevel::Info,

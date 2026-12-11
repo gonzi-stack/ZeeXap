@@ -12,6 +12,20 @@ use zeexap_core::layout::AppPaths;
 use zeexap_core::logging::AppLog;
 use zeexap_core::settings::Settings;
 
+pub fn startup_tab() -> state::Tab {
+    for argument in std::env::args().skip(1) {
+        let value = argument.to_lowercase();
+        if value.contains("consola") {
+            return state::Tab::Console;
+        }
+        if value.contains("registros") {
+            return state::Tab::Logs;
+        }
+    }
+
+    state::Tab::Dashboard
+}
+
 fn main() -> eframe::Result<()> {
     let paths = AppPaths::resolve();
     let _ = paths.ensure();
