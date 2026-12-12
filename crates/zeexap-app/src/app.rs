@@ -5,6 +5,7 @@ use zeexap_core::commands::{Command, Event};
 use zeexap_core::layout::AppPaths;
 use zeexap_core::logging::AppLog;
 use zeexap_core::phpmyadmin;
+use zeexap_core::platform;
 use zeexap_core::settings::Settings;
 
 use crate::bridge::Bridge;
@@ -115,6 +116,12 @@ impl ZeexapApp {
             }
             Action::PickStackRoot => self.pick_stack_root(),
             Action::ClearConsole => self.view.console.clear(),
+            Action::OpenLogFile(path) => {
+                if let Err(error) = platform::open_target(&path.display().to_string()) {
+                    self.view
+                        .notify(zeexap_core::commands::Notice::error(error.to_string()));
+                }
+            }
             Action::RequestConfirm(confirm) => self.view.confirm = Some(confirm),
             Action::CancelConfirm => self.view.confirm = None,
             Action::ConfirmAccept => self.accept_confirm(),

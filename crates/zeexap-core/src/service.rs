@@ -136,6 +136,7 @@ pub struct ServiceStatus {
     pub uptime_seconds: u64,
     pub last_error: Option<String>,
     pub log_tail: Vec<String>,
+    pub log_file: Option<String>,
 }
 
 impl ServiceStatus {
@@ -153,6 +154,7 @@ impl ServiceStatus {
             uptime_seconds: 0,
             last_error: None,
             log_tail: Vec::new(),
+            log_file: None,
         }
     }
 

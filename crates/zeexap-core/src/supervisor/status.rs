@@ -112,7 +112,7 @@ impl Supervisor {
     }
 
     pub fn log_tail(&self, id: ServiceId) -> Vec<String> {
-        let path = self.paths.logs_dir().join(format!("{}.log", id.slug()));
+        let path = crate::logging::primary_service_log(&self.paths.logs_dir(), id);
         let from_process = self
             .slots
             .get(&id)
@@ -164,6 +164,11 @@ impl Supervisor {
                     .unwrap_or(0),
                 last_error: slot.last_error.clone(),
                 log_tail: self.log_tail(id),
+                log_file: Some(
+                    crate::logging::primary_service_log(&self.paths.logs_dir(), id)
+                        .display()
+                        .to_string(),
+                ),
             });
         }
 

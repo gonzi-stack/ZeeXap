@@ -1,8 +1,50 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use crate::fsutil;
+use crate::service::ServiceId;
 
 const MAX_LOG_BYTES: u64 = 4 * 1024 * 1024;
+
+pub fn service_log_candidates(logs_dir: &Path, id: ServiceId) -> Vec<PathBuf> {
+    let names: &[&str] = match id {
+        ServiceId::Apache => &["apache-error.log", "apache.log"],
+        ServiceId::Mysql => &["mysql.log", "mysql-error.log"],
+        ServiceId::Php => &["php.log", "php-error.log"],
+        ServiceId::FileZilla => &["filezilla.log"],
+        ServiceId::Mercury => &["mercury.log"],
+        ServiceId::Tomcat => &["tomcat.log"],
+    };
+
+    names.iter().map(|name| logs_dir.join(name)).collect()
+}
+
+pub fn primary_service_log(logs_dir: &Path, id: ServiceId) -> PathBuf {
+    let candidates = service_log_candidates(logs_dir, id);
+
+    for candidate in &candidates {
+        if is_meaningful(candidate) {
+            return candidate.clone();
+        }
+    }
+
+    for candidate in &candidates {
+        if candidate.exists() {
+            return candidate.clone();
+        }
+    }
+
+    candidates
+        .into_iter()
+        .next()
+        .unwrap_or_else(|| logs_dir.join(format!("{}.log", id.slug())))
+}
+
+fn is_meaningful(path: &Path) -> bool {
+    match std::fs::metadata(path) {
+        Ok(metadata) => metadata.len() > 0,
+        Err(_) => false,
+    }
+}
 
 #[derive(Clone, Debug)]
 pub struct AppLog {

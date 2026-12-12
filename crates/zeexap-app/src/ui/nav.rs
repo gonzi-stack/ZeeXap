@@ -19,10 +19,7 @@ pub fn draw(ui: &mut egui::Ui, view: &mut AppView, actions: &mut Vec<Action>) {
 }
 
 fn brand(ui: &mut egui::Ui) {
-    ui.horizontal(|ui| {
-        widgets::status_dot(ui, theme::ACCENT);
-        ui.label(RichText::new("zeexap").size(22.0).strong());
-    });
+    ui.label(RichText::new("zeexap").size(24.0).strong());
 }
 
 fn items(ui: &mut egui::Ui, view: &AppView, actions: &mut Vec<Action>) {
@@ -68,9 +65,4 @@ fn phpmyadmin(ui: &mut egui::Ui, view: &AppView, actions: &mut Vec<Action>) {
         actions.push(Action::RequestConfirm(crate::state::Confirm::InstallPhpMyAdmin));
     }
 
-    let hint = match enabled {
-        true => "Abre la administracion de MariaDB en el navegador.",
-        false => "Necesita Apache y MariaDB en ejecucion.",
-    };
-    widgets::muted(ui, hint);
 }

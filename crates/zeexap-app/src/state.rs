@@ -36,7 +36,7 @@ impl Tab {
         match self {
             Self::Dashboard => "Estado de los servicios",
             Self::Console => "Todo lo que hace zeexap, paso a paso",
-            Self::Logs => "Salida tecnica de Apache y MariaDB",
+            Self::Logs => "Archivos de registro de cada servicio",
             Self::Backups => "Copias de seguridad y restauracion",
             Self::Repair => "Buscar y corregir problemas",
             Self::Settings => "Rutas, puertos y comportamiento",
@@ -70,6 +70,7 @@ pub enum Action {
     ReloadStack,
     Refresh,
     ClearConsole,
+    OpenLogFile(PathBuf),
     RequestConfirm(Confirm),
     CancelConfirm,
     ConfirmAccept,
