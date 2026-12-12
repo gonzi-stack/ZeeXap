@@ -2,7 +2,7 @@
 
 Panel de control para desarrollo local escrito en Rust. Reemplaza el panel clasico de XAMPP con una interfaz nativa, supervision real de procesos, reasignacion automatica de puertos, respaldos programados y reparacion de bases de datos.
 
-Version actual: 0.2.0 (Windows; la base es multiplataforma y compila para Linux).
+Version actual: 0.2.1 (Windows; la base es multiplataforma y compila para Linux).
 
 ## Capturas
 
@@ -57,7 +57,7 @@ Version actual: 0.2.0 (Windows; la base es multiplataforma y compila para Linux)
 
 ## Instalacion
 
-Descarga `zeexap-0.2.0-setup.exe` desde la pagina de releases y ejecutalo. El instalador abre una ventana con la ruta de instalacion (por defecto `%LOCALAPPDATA%\Programs\zeexap`), deja cambiarla con el boton Examinar y permite marcar el acceso directo en el escritorio y la apertura de zeexap al terminar. Crea el acceso del menu Inicio y aparece en Agregar o quitar programas.
+Descarga `zeexap-0.2.1-setup.exe` desde la pagina de releases y ejecutalo. El instalador abre una ventana con la ruta de instalacion (por defecto `%LOCALAPPDATA%\Programs\zeexap`), deja cambiarla con el boton Examinar y permite marcar el acceso directo en el escritorio y la apertura de zeexap al terminar. Crea el acceso del menu Inicio y aparece en Agregar o quitar programas.
 
 zeexap no esta atado a XAMPP: si no encuentra una pila de servidores, la descarga el mismo desde los sitios oficiales de Apache, PHP y MariaDB y la deja en una carpeta `runtime` junto al programa. Si ya tenias XAMPP u otra pila, la respeta tal cual, la usa y no modifica sus archivos.
 
