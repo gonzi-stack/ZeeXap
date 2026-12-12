@@ -67,6 +67,10 @@ impl Supervisor {
     }
 
     pub(crate) fn tick_running(&mut self, id: ServiceId, port: u16, external: bool) {
+        if external && self.external_still_alive(id) {
+            return;
+        }
+
         if !external && self.process_exited(id) {
             self.fail_running(id, port);
             return;
@@ -118,6 +122,22 @@ impl Supervisor {
         let reason = self.failure_reason(id, port);
         self.discard_process(id, port);
         self.handle_crash(id, reason);
+    }
+
+    fn external_still_alive(&mut self, id: ServiceId) -> bool {
+        let pid = match self.slots.get(&id).and_then(|slot| slot.pid) {
+            Some(pid) => pid,
+            None => return false,
+        };
+
+        if crate::platform::pid_alive(pid) {
+            return true;
+        }
+
+        self.state.remove(id);
+        self.save_state();
+        self.mark_stopped(id);
+        true
     }
 
     pub(crate) fn tick_stopping(&mut self, id: ServiceId, port: u16) {

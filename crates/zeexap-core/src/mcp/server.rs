@@ -105,7 +105,9 @@ fn accept_loop(
 }
 
 fn handle(mut stream: TcpStream, bridge: &Bridge, data_dir: &std::path::Path, token: &str) {
+    let _ = stream.set_nonblocking(false);
     let _ = stream.set_read_timeout(Some(std::time::Duration::from_millis(READ_TIMEOUT_MS)));
+    let _ = stream.set_nodelay(true);
 
     let request = match read_request(&mut stream) {
         Some(request) => request,
@@ -216,7 +218,7 @@ fn read_request(stream: &mut TcpStream) -> Option<Request> {
     let mut chunk = [0u8; 4096];
 
     loop {
-        let read = stream.read(&mut chunk).ok()?;
+        let read = read_some(stream, &mut chunk)?;
         if read == 0 {
             break;
         }
@@ -249,7 +251,7 @@ fn read_request(stream: &mut TcpStream) -> Option<Request> {
             let mut body = buffer[body_start..].to_vec();
 
             while body.len() < content_length {
-                let read = stream.read(&mut chunk).ok()?;
+                let read = read_some(stream, &mut chunk)?;
                 if read == 0 {
                     break;
                 }
@@ -266,6 +268,21 @@ fn read_request(stream: &mut TcpStream) -> Option<Request> {
     }
 
     None
+}
+
+fn read_some(stream: &mut TcpStream, chunk: &mut [u8]) -> Option<usize> {
+    match stream.read(chunk) {
+        Ok(read) => Some(read),
+        Err(error) if error.kind() == std::io::ErrorKind::Interrupted => {
+            std::thread::sleep(std::time::Duration::from_millis(5));
+            stream.read(chunk).ok()
+        }
+        Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
+            std::thread::sleep(std::time::Duration::from_millis(5));
+            stream.read(chunk).ok()
+        }
+        Err(_) => None,
+    }
 }
 
 fn find_header_end(buffer: &[u8]) -> Option<usize> {
@@ -424,5 +441,41 @@ mod tests {
 
         assert!(response.contains("HTTP/1.1 200"));
         assert!(response.contains("vps_comparar"));
+    }
+
+    #[test]
+    fn accepts_body_sent_after_headers() {
+        use std::io::Write;
+        use std::net::TcpStream;
+
+        let (sender, _receiver) = std::sync::mpsc::channel();
+        let bridge = super::super::state::bridge(sender, "0.1.0");
+        let config = McpConfig {
+            enabled: true,
+            port: 0,
+            token: String::new(),
+        };
+
+        let server = Server::start(config, bridge, std::path::PathBuf::from("."))
+            .expect("servidor");
+        let port = server.port();
+
+        let body = json!({ "jsonrpc": "2.0", "id": 9, "method": "initialize" }).to_string();
+        let mut stream = TcpStream::connect(("127.0.0.1", port)).expect("conexion");
+        let headers = format!(
+            "POST /mcp HTTP/1.1\r\nHost: localhost\r\nContent-Length: {}\r\n\r\n",
+            body.len()
+        );
+
+        stream.write_all(headers.as_bytes()).expect("cabeceras");
+        stream.flush().expect("flush");
+        std::thread::sleep(std::time::Duration::from_millis(250));
+        stream.write_all(body.as_bytes()).expect("cuerpo");
+
+        let mut response = String::new();
+        stream.read_to_string(&mut response).expect("lectura");
+
+        assert!(response.contains("HTTP/1.1 200"));
+        assert!(response.contains("protocolVersion"));
     }
 }
