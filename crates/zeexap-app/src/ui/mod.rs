@@ -22,7 +22,7 @@ pub fn draw(ui: &mut egui::Ui, view: &mut AppView, actions: &mut Vec<Action>) {
     nav::draw(ui, view, actions);
 
     let frame = egui::Frame::central_panel(&ui.style())
-        .inner_margin(egui::Margin::symmetric(14, 0));
+        .inner_margin(egui::Margin::symmetric(14, 12));
 
     egui::CentralPanel::default().frame(frame).show(ui, |ui| {
         if view.tab != Tab::Dashboard {
