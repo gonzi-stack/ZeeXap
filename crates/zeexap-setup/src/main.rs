@@ -4,6 +4,7 @@ mod brand;
 mod identity;
 mod install;
 mod paths;
+mod process;
 mod registry;
 mod shortcuts;
 mod theme;
