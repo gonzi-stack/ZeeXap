@@ -487,7 +487,6 @@ impl eframe::App for ZeexapApp {
 
         self.apply_agent_requests();
         self.handle_actions(actions);
-
         self.ctx.request_repaint_after(REPAINT_INTERVAL);
     }
 
