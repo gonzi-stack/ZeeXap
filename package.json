@@ -16,6 +16,7 @@
     "lint": "eslint .",
     "lint:rust": "cargo clippy --workspace --all-targets -- -D warnings",
     "test": "cargo test --workspace",
+    "test:core": "node .husky/check-tests.mjs",
     "build": "cargo build --release --workspace"
   },
   "lint-staged": {

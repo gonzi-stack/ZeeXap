@@ -1,1 +1,1 @@
-cargo test -p zeexap-core
+node .husky/check-tests.mjs
