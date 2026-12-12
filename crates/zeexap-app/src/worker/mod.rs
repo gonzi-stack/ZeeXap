@@ -194,6 +194,16 @@ impl Worker {
                     worker.inspect_server(*profile);
                 })
             }
+            Command::ListServerFiles(dir) => {
+                self.with_busy(String::from("Leyendo archivos del servidor"), |worker| {
+                    worker.list_server_files(dir);
+                })
+            }
+            Command::CompareServer(dir) => {
+                self.with_busy(String::from("Comparando con el servidor"), |worker| {
+                    worker.compare_server(dir);
+                })
+            }
             Command::OpenPhpMyAdmin => {
                 self.open_phpmyadmin();
                 Control::Continue

@@ -8,6 +8,7 @@ use zeexap_core::phpmyadmin;
 use zeexap_core::platform;
 use zeexap_core::settings::Settings;
 
+use crate::agent::Agent;
 use crate::bridge::Bridge;
 use crate::state::{Action, AppView, Confirm};
 use crate::theme;
@@ -16,8 +17,9 @@ use crate::ui;
 const REPAINT_INTERVAL: Duration = Duration::from_millis(500);
 
 pub struct ZeexapApp {
-    view: AppView,
-    bridge: Bridge,
+    pub(crate) view: AppView,
+    pub(crate) bridge: Bridge,
+    agent: Agent,
     ctx: egui::Context,
     allow_close: bool,
     exit_requested: bool,
@@ -33,7 +35,8 @@ impl ZeexapApp {
         log: AppLog,
     ) -> Self {
         theme::apply(&cc.egui_ctx, settings.theme);
-        let bridge = Bridge::spawn(paths, settings.clone(), log.clone(), cc.egui_ctx.clone());
+        let bridge = Bridge::spawn(paths.clone(), settings.clone(), log.clone(), cc.egui_ctx.clone());
+        let agent = Agent::new(&bridge, &settings, paths.data());
         let mut view = AppView::new(settings);
         view.tab = crate::startup_tab();
 
@@ -45,6 +48,7 @@ impl ZeexapApp {
         Self {
             view,
             bridge,
+            agent,
             ctx: cc.egui_ctx.clone(),
             allow_close: false,
             exit_requested: false,
@@ -72,6 +76,11 @@ impl ZeexapApp {
             Event::DeployProfile(profile) => self.view.deploy_profile = *profile,
             Event::DetectedServers(servers) => self.view.deploy_detected = servers,
             Event::ServerReport(report) => self.view.server_report = Some(*report),
+            Event::ServerFiles(listing) => {
+                self.view.server_browse_dir = listing.dir.clone();
+                self.view.server_files = Some(*listing);
+            }
+            Event::ServerCompare(report) => self.view.server_compare = Some(*report),
             Event::SqlResult(result) => self.apply_sql_result(*result),
             Event::SqlSchema(schema) => self.view.sql_schema = Some(*schema),
             Event::Busy(busy) => self.view.busy = busy,
@@ -136,12 +145,72 @@ impl ZeexapApp {
             self.view.draft = settings.clone();
         }
 
+        self.agent.apply_settings(&settings);
         self.view.settings = settings;
     }
 
     fn handle_actions(&mut self, actions: Vec<Action>) {
         for action in actions {
             self.handle_action(action);
+        }
+    }
+
+    fn apply_agent_requests(&mut self) {
+        let requests = self.agent.drain();
+        if requests.is_empty() {
+            return;
+        }
+
+        let mut actions = Vec::new();
+
+        for request in requests {
+            match request {
+                zeexap_core::mcp::UiAction::SwitchTab(name) => {
+                    if let Some(tab) = crate::state::Tab::from_slug(&name) {
+                        self.view.tab = tab;
+                    }
+                }
+                zeexap_core::mcp::UiAction::SetField { field, value } => {
+                    self.set_field(&field, value);
+                }
+                zeexap_core::mcp::UiAction::Run(name) => match name.as_str() {
+                    "limpiar_sql" => self.view.sql_text.clear(),
+                    "guardar_ajustes" => actions.push(Action::SaveSettings),
+                    "guardar_perfil" => actions.push(Action::SaveDeployProfile(Box::new(
+                        self.view.deploy_profile.clone(),
+                    ))),
+                    _ => {}
+                },
+            }
+        }
+
+        if !actions.is_empty() {
+            self.handle_actions(actions);
+        }
+    }
+
+    fn set_field(&mut self, field: &str, value: String) {
+        let profile = &mut self.view.deploy_profile;
+
+        match field {
+            "sql_text" => self.view.sql_text = value,
+            "sql_database" => self.view.sql_database = value,
+            "deploy_host" => profile.host = value,
+            "deploy_user" => profile.user = value,
+            "deploy_port" => profile.ssh_port = value.trim().parse().unwrap_or(profile.ssh_port),
+            "deploy_key" => profile.key_path = value,
+            "deploy_remote_dir" => profile.remote_dir = value,
+            "deploy_domain" => profile.domain = value,
+            "deploy_web_port" => profile.web_port = value.trim().parse().unwrap_or(profile.web_port),
+            "deploy_databases" => {
+                profile.databases = value
+                    .split(',')
+                    .map(|entry| entry.trim().to_string())
+                    .filter(|entry| !entry.is_empty())
+                    .collect();
+            }
+            "server_browse_dir" => self.view.server_browse_dir = value,
+            _ => {}
         }
     }
 
@@ -185,6 +254,14 @@ impl ZeexapApp {
                 self.apply_detected_server(index);
             }
             Action::InspectServer => self.inspect_server(),
+            Action::ListServerFiles => {
+                let dir = self.view.server_browse_dir.trim().to_string();
+                self.bridge.send(Command::ListServerFiles(dir));
+            }
+            Action::CompareServer => {
+                let dir = self.view.server_browse_dir.trim().to_string();
+                self.bridge.send(Command::CompareServer(dir));
+            }
             Action::RunSql => self.run_sql(),
             Action::RefreshSqlSchema => self.refresh_sql_schema(),
             Action::ExportSqlCsv => self.export_sql_csv(),
@@ -232,85 +309,6 @@ impl ZeexapApp {
         self.view.deploy_auto_inspected = true;
         self.bridge
             .send(Command::InspectServer(Box::new(self.view.deploy_profile.clone())));
-    }
-
-    fn sql_request(&self) -> zeexap_core::commands::SqlRequest {
-        zeexap_core::commands::SqlRequest {
-            connection_id: self.view.sql_connection_id.clone().unwrap_or_default(),
-            database: self.view.sql_database.clone(),
-            sql: self.view.sql_text.clone(),
-            password: self.view.sql_password.clone(),
-            limit: crate::ui::sql::RESULT_LIMIT,
-        }
-    }
-
-    fn run_sql(&mut self) {
-        if self.view.sql_connection_id.is_none() {
-            self.view.notify(zeexap_core::commands::Notice::error(
-                "Elige una conexion antes de ejecutar",
-            ));
-            return;
-        }
-
-        let sql = self.view.sql_text.trim().to_string();
-        if sql.is_empty() {
-            return;
-        }
-
-        self.view.sql_history.retain(|entry| entry != &sql);
-        self.view.sql_history.insert(0, sql);
-        self.view.sql_history.truncate(20);
-        self.view.sql_editor.collapsed = true;
-        self.view.sql_editor.hidden = true;
-
-        self.bridge
-            .send(Command::RunSql(Box::new(self.sql_request())));
-    }
-
-    fn refresh_sql_schema(&mut self) {
-        if self.view.sql_connection_id.is_none() {
-            return;
-        }
-
-        self.bridge
-            .send(Command::LoadSqlSchema(Box::new(self.sql_request())));
-    }
-
-    fn export_sql_csv(&mut self) {
-        let result = match self.view.sql_result.as_ref() {
-            Some(result) => result,
-            None => return,
-        };
-
-        let target = rfd::FileDialog::new()
-            .set_title("Guardar resultado como CSV")
-            .set_file_name("resultado.csv")
-            .save_file();
-
-        let path = match target {
-            Some(path) => path,
-            None => return,
-        };
-
-        match zeexap_core::fsutil::atomic_write(&path, &result.to_csv()) {
-            Ok(()) => self.view.notify(zeexap_core::commands::Notice::success(format!(
-                "CSV guardado en {}",
-                path.display()
-            ))),
-            Err(error) => self
-                .view
-                .notify(zeexap_core::commands::Notice::error(error.to_string())),
-        }
-    }
-
-    fn apply_sql_result(&mut self, result: zeexap_core::sql::QueryResult) {
-        if result.message.to_lowercase().contains("error") && result.columns.is_empty() {
-            self.view.notify(zeexap_core::commands::Notice::error(
-                result.message.clone(),
-            ));
-        }
-
-        self.view.sql_result = Some(result);
     }
 
     fn deploy_request(&self) -> zeexap_core::commands::DeployRequest {
@@ -455,6 +453,9 @@ impl eframe::App for ZeexapApp {
         self.clamp_window_size();
         self.handle_close_request();
         self.drain_events();
+        self.view.mcp_running = self.agent.is_running();
+        self.view.mcp_error = self.agent.error().map(|error| error.to_string());
+        self.agent.sync(&self.view);
 
         let mut actions = Vec::new();
         ui::draw(ui, &mut self.view, &mut actions);
@@ -468,6 +469,7 @@ impl eframe::App for ZeexapApp {
             actions.push(crate::state::Action::RunSql);
         }
 
+        self.apply_agent_requests();
         self.handle_actions(actions);
 
         self.ctx.request_repaint_after(REPAINT_INTERVAL);

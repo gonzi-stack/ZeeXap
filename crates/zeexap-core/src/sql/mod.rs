@@ -1,6 +1,7 @@
 use crate::error::Result;
 use crate::layout::StackLayout;
 
+pub mod complete;
 pub mod script;
 
 use crate::connections::Connection;

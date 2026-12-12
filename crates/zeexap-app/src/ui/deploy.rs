@@ -1,4 +1,5 @@
 use eframe::egui::{self, RichText};
+use zeexap_core::deploy::files::ChangeKind;
 use zeexap_core::deploy::{Engine, Profile};
 
 use crate::state::{Action, AppView};
@@ -10,6 +11,8 @@ pub fn draw(ui: &mut egui::Ui, view: &mut AppView, actions: &mut Vec<Action>) {
     ui.add_space(12.0);
     report_card(ui, view, actions);
     ui.add_space(12.0);
+    files_card(ui, view, actions);
+    ui.add_space(12.0);
     server_form(ui, view, actions);
     ui.add_space(12.0);
     project_form(ui, view);
@@ -17,6 +20,120 @@ pub fn draw(ui: &mut egui::Ui, view: &mut AppView, actions: &mut Vec<Action>) {
     actions_row(ui, view, actions);
 
     request_report(view, actions);
+}
+
+fn files_card(ui: &mut egui::Ui, view: &mut AppView, actions: &mut Vec<Action>) {
+    widgets::card(ui, |ui| {
+        ui.horizontal(|ui| {
+            ui.label(RichText::new("Archivos en el servidor").size(17.0).strong());
+
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if widgets::secondary_button(ui, "Comparar").clicked() {
+                    actions.push(Action::CompareServer);
+                }
+
+                if ui.button("Ver archivos").clicked() {
+                    actions.push(Action::ListServerFiles);
+                }
+            });
+        });
+
+        widgets::muted(
+            ui,
+            "Comparar mirra tu htdocs y la carpeta del servidor: no sube ni borra nada.",
+        );
+
+        ui.add_space(6.0);
+        ui.horizontal(|ui| {
+            widgets::field_label(ui, "Carpeta en el servidor");
+            ui.add(
+                egui::TextEdit::singleline(&mut view.server_browse_dir)
+                    .hint_text("/var/www/html")
+                    .desired_width(320.0),
+            );
+        });
+
+        if let Some(listing) = view.server_files.clone() {
+            ui.add_space(8.0);
+            widgets::muted(ui, &format!("{} - {}", listing.dir, listing.summary()));
+
+            egui::ScrollArea::vertical()
+                .id_salt("zeexap-server-files")
+                .max_height(200.0)
+                .min_scrolled_height(200.0)
+                .show(ui, |ui| {
+                    for entry in &listing.entries {
+                        let icon = match entry.is_dir {
+                            true => String::from("carpeta"),
+                            false => size_label(entry.size),
+                        };
+
+                        ui.horizontal(|ui| {
+                            ui.label(
+                                RichText::new(&entry.path)
+                                    .monospace()
+                                    .size(12.0),
+                            );
+                            widgets::muted(ui, &icon);
+                        });
+                    }
+                });
+        }
+
+        compare_block(ui, view);
+    });
+}
+
+fn compare_block(ui: &mut egui::Ui, view: &AppView) {
+    let report = match view.server_compare.as_ref() {
+        Some(report) => report,
+        None => return,
+    };
+
+    ui.add_space(10.0);
+    ui.label(RichText::new("Que cambiaria al desplegar").size(15.0).strong());
+    widgets::muted(
+        ui,
+        &format!(
+            "{}. Local {} contra servidor {}",
+            report.summary(),
+            report.local_root,
+            report.remote_root
+        ),
+    );
+
+    ui.add_space(6.0);
+    egui::ScrollArea::vertical()
+        .id_salt("zeexap-server-compare")
+        .max_height(260.0)
+        .min_scrolled_height(260.0)
+        .show(ui, |ui| {
+            for change in &report.changes {
+                let color = match change.kind {
+                    ChangeKind::Nuevo => theme::OK,
+                    ChangeKind::Modificado => theme::WARN,
+                    ChangeKind::SoloRemoto => theme::DANGER,
+                    ChangeKind::Igual => theme::MUTED,
+                };
+
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new(change.kind.marker()).color(color).monospace());
+                    ui.label(RichText::new(&change.path).monospace().size(12.0));
+                    widgets::muted(ui, change.kind.label());
+                });
+            }
+        });
+
+    ui.add_space(4.0);
+    widgets::muted(ui, "+ nuevo   ~ modificado   - solo en el servidor   = igual");
+}
+
+fn size_label(size: u64) -> String {
+    match size {
+        0..=1023 => format!("{size} B"),
+        1024..=1_048_575 => format!("{:.1} KB", size as f32 / 1024.0),
+        _ => format!("{:.1} MB", size as f32 / 1_048_576.0),
+    }
 }
 
 fn request_report(view: &mut AppView, actions: &mut Vec<Action>) {

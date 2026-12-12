@@ -13,7 +13,97 @@ pub fn draw(ui: &mut egui::Ui, view: &mut AppView, actions: &mut Vec<Action>) {
     ui.add_space(12.0);
     behavior_card(ui, view, actions);
     ui.add_space(12.0);
+    agent_card(ui, view);
+    ui.add_space(12.0);
     about_card(ui, view);
+}
+
+fn agent_card(ui: &mut egui::Ui, view: &mut AppView) {
+    widgets::card(ui, |ui| {
+        ui.label(RichText::new("Agentes de IA (MCP)").size(17.0).strong());
+        widgets::muted(
+            ui,
+            "Un agente puede leer la consola, los registros y el VPS, y pedir acciones. El servidor queda solo en tu equipo.",
+        );
+
+        ui.add_space(8.0);
+
+        let mut enabled = view.draft.mcp_enabled;
+        if ui
+            .checkbox(&mut enabled, "Permitir que un agente se conecte")
+            .changed()
+        {
+            view.draft.mcp_enabled = enabled;
+            view.settings_dirty = true;
+        }
+
+        ui.add_space(6.0);
+        ui.horizontal(|ui| {
+            widgets::field_label(ui, "Puerto");
+            if ui
+                .add(egui::DragValue::new(&mut view.draft.mcp_port).range(1024..=65535))
+                .changed()
+            {
+                view.settings_dirty = true;
+            }
+
+            widgets::field_label(ui, "Token (opcional)");
+            if ui
+                .add(
+                    egui::TextEdit::singleline(&mut view.draft.mcp_token)
+                        .hint_text("sin token")
+                        .desired_width(220.0),
+                )
+                .changed()
+            {
+                view.settings_dirty = true;
+            }
+
+            if ui.button("Generar token").clicked() {
+                view.draft.mcp_token = new_token();
+                view.settings_dirty = true;
+            }
+        });
+
+        ui.add_space(6.0);
+        let url = format!("http://127.0.0.1:{}/mcp", view.draft.mcp_port);
+        widgets::key_value(ui, "URL del MCP", &url);
+        ui.horizontal(|ui| {
+            if ui.button("Copiar URL").clicked() {
+                ui.ctx().copy_text(url.clone());
+            }
+
+            widgets::muted(ui, "Se configura en tu agente como servidor MCP de tipo http.");
+        });
+
+        ui.add_space(6.0);
+        let status = match (view.draft.mcp_enabled, view.mcp_running) {
+            (false, _) => String::from("apagado"),
+            (true, true) => String::from("escuchando"),
+            (true, false) => String::from("no pudo abrir el puerto"),
+        };
+
+        widgets::key_value(ui, "Estado", &status);
+
+        if let Some(error) = view.mcp_error.clone() {
+            widgets::notice_box(ui, &error, theme::DANGER);
+        }
+
+        ui.add_space(4.0);
+        widgets::muted(
+            ui,
+            "Herramientas: estado, consola, registro, servicio, accion, pestana, escribir, leer, sugerencias, vps_archivos y vps_comparar.",
+        );
+    });
+}
+
+fn new_token() -> String {
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|elapsed| elapsed.as_nanos())
+        .unwrap_or(0);
+
+    format!("zx{:x}{:x}", nanos as u64, nanos.rotate_left(17) as u32)
 }
 
 fn stack_card(ui: &mut egui::Ui, view: &mut AppView, actions: &mut Vec<Action>) {

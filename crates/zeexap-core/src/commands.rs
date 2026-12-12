@@ -3,6 +3,7 @@ use std::path::PathBuf;
 use crate::backup::BackupInfo;
 use crate::connections::Connection;
 use crate::deploy::detect::DetectedServer;
+use crate::deploy::files::{CompareReport, RemoteEntry};
 use crate::deploy::inspect::Report;
 use crate::deploy::Profile;
 use crate::sql::{QueryResult, SchemaInfo};
@@ -30,6 +31,8 @@ pub enum Command {
     Deploy(Box<DeployRequest>),
     DetectServers,
     InspectServer(Box<Profile>),
+    ListServerFiles(String),
+    CompareServer(String),
     RunSql(Box<SqlRequest>),
     LoadSqlSchema(Box<SqlRequest>),
     OpenPhpMyAdmin,
@@ -123,6 +126,8 @@ pub enum Event {
     DeployProfile(Box<Profile>),
     DetectedServers(Vec<DetectedServer>),
     ServerReport(Box<Report>),
+    ServerFiles(Box<RemoteListing>),
+    ServerCompare(Box<CompareReport>),
     SqlResult(Box<QueryResult>),
     SqlSchema(Box<SchemaInfo>),
     Repair(Box<RepairReport>),
@@ -147,6 +152,26 @@ pub struct DeployRequest {
     pub profile: Profile,
     pub database_password: String,
     pub simulate: bool,
+}
+
+#[derive(Clone, Debug)]
+pub struct RemoteListing {
+    pub dir: String,
+    pub entries: Vec<RemoteEntry>,
+}
+
+impl RemoteListing {
+    pub fn files(&self) -> usize {
+        self.entries.iter().filter(|entry| !entry.is_dir).count()
+    }
+
+    pub fn folders(&self) -> usize {
+        self.entries.iter().filter(|entry| entry.is_dir).count()
+    }
+
+    pub fn summary(&self) -> String {
+        format!("{} archivos y {} carpetas", self.files(), self.folders())
+    }
 }
 
 #[derive(Clone, Debug)]

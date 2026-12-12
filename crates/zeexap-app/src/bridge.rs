@@ -45,6 +45,10 @@ impl Bridge {
         let _ = self.commands.send(WorkerMessage::Command(command));
     }
 
+    pub fn sender(&self) -> Sender<WorkerMessage> {
+        self.commands.clone()
+    }
+
     pub fn request_shutdown(&self) {
         let _ = self.commands.send(WorkerMessage::Command(Command::Shutdown));
     }

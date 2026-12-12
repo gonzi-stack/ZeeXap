@@ -34,6 +34,28 @@ impl Tab {
         Tab::Settings,
     ];
 
+    pub fn slug(self) -> &'static str {
+        match self {
+            Self::Dashboard => "panel",
+            Self::Console => "consola",
+            Self::Logs => "registros",
+            Self::Backups => "respaldos",
+            Self::Repair => "reparacion",
+            Self::Settings => "ajustes",
+            Self::Connections => "conexiones",
+            Self::Deploy => "despliegue",
+            Self::Sql => "sql",
+        }
+    }
+
+    pub fn from_slug(name: &str) -> Option<Self> {
+        let normalized = name.trim().to_lowercase();
+
+        Self::NAV
+            .into_iter()
+            .find(|tab| tab.slug() == normalized)
+    }
+
     pub fn label(self) -> &'static str {
         match self {
             Self::Dashboard => "Panel",
@@ -102,6 +124,8 @@ pub enum Action {
     UseDetectedServer(usize),
     ApplyDetectedServer(usize),
     InspectServer,
+    ListServerFiles,
+    CompareServer,
     RunSql,
     RefreshSqlSchema,
     ExportSqlCsv,
@@ -156,6 +180,11 @@ pub struct AppView {
     pub deploy_detected: Vec<zeexap_core::deploy::detect::DetectedServer>,
     pub server_report: Option<zeexap_core::deploy::inspect::Report>,
     pub deploy_auto_inspected: bool,
+    pub server_files: Option<zeexap_core::commands::RemoteListing>,
+    pub server_compare: Option<zeexap_core::deploy::files::CompareReport>,
+    pub server_browse_dir: String,
+    pub mcp_running: bool,
+    pub mcp_error: Option<String>,
 }
 
 impl AppView {
@@ -189,6 +218,11 @@ impl AppView {
             deploy_detected: Vec::new(),
             server_report: None,
             deploy_auto_inspected: false,
+            server_files: None,
+            server_compare: None,
+            server_browse_dir: String::from("/var/www/html"),
+            mcp_running: false,
+            mcp_error: None,
         }
     }
 

@@ -186,6 +186,10 @@ impl Supervisor {
             site_url: apache_running.then(|| format!("http://127.0.0.1:{http_port}/")),
             stack_root: self.stack.as_ref().map(|stack| stack.root.display().to_string()),
             stack_valid: self.stack.is_some(),
+            htdocs: self
+                .stack
+                .as_ref()
+                .map(|stack| stack.htdocs.display().to_string()),
             mysql_data_dir: self
                 .stack
                 .as_ref()

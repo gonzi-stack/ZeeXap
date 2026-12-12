@@ -12,6 +12,7 @@ pub const DEFAULT_PHP_PORT: u16 = 9000;
 pub const DEFAULT_FTP_PORT: u16 = 21;
 pub const DEFAULT_MAIL_PORT: u16 = 25;
 pub const DEFAULT_TOMCAT_PORT: u16 = 8081;
+pub const DEFAULT_MCP_PORT: u16 = 8790;
 pub const MIN_PORT: u16 = 1024;
 pub const MIN_BACKUP_INTERVAL: u32 = 5;
 pub const MAX_BACKUP_INTERVAL: u32 = 20_160;
@@ -58,6 +59,9 @@ pub struct Settings {
     pub open_browser_after_start: bool,
     pub keep_running_on_close: bool,
     pub theme: ThemeChoice,
+    pub mcp_enabled: bool,
+    pub mcp_port: u16,
+    pub mcp_token: String,
 }
 
 impl Default for Settings {
@@ -80,6 +84,9 @@ impl Default for Settings {
             open_browser_after_start: false,
             keep_running_on_close: true,
             theme: ThemeChoice::System,
+            mcp_enabled: false,
+            mcp_port: DEFAULT_MCP_PORT,
+            mcp_token: String::new(),
         }
     }
 }
@@ -117,6 +124,8 @@ impl Settings {
         self.ftp_port = clamp_port(self.ftp_port, DEFAULT_FTP_PORT);
         self.mail_port = clamp_port(self.mail_port, DEFAULT_MAIL_PORT);
         self.tomcat_port = clamp_port(self.tomcat_port, DEFAULT_TOMCAT_PORT);
+        self.mcp_port = clamp_port(self.mcp_port, DEFAULT_MCP_PORT);
+        self.mcp_token = self.mcp_token.trim().to_string();
         self.auto_backup_interval_minutes = self
             .auto_backup_interval_minutes
             .clamp(MIN_BACKUP_INTERVAL, MAX_BACKUP_INTERVAL);

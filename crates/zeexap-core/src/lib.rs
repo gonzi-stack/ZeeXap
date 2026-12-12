@@ -9,6 +9,7 @@ pub mod error;
 pub mod fsutil;
 pub mod layout;
 pub mod logging;
+pub mod mcp;
 pub mod mysql_ini;
 pub mod phpmyadmin;
 pub mod platform;
