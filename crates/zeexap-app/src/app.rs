@@ -44,6 +44,7 @@ impl ZeexapApp {
         let agent = Agent::new(&bridge, &settings, paths.data());
         let mut view = AppView::new(settings);
         view.tab = crate::startup_tab();
+        view.data_dir = paths.data();
 
         if let Some(error) = bridge.start_error() {
             log.error(error);

@@ -340,7 +340,10 @@ fn about_card(ui: &mut egui::Ui, view: &AppView) {
             "Carpeta de la pila",
             &match view.settings.stack_root.as_ref() {
                 Some(path) => path.display().to_string(),
-                None => String::from("deteccion automatica"),
+                None => match view.snapshot.stack_root.as_deref() {
+                    Some(path) => format!("{path} (detectada)"),
+                    None => String::from("sin detectar"),
+                },
             },
         );
         ui.add_space(6.0);
