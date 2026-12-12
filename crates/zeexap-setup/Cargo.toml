@@ -7,9 +7,13 @@ license-file = "../../LICENSE"
 publish = false
 
 [profile.release]
-lto = true
+lto = "thin"
+codegen-units = 1
 opt-level = "s"
 strip = true
 panic = "abort"
 
 [dependencies]
+eframe = "0.38.0"
+image = { version = "0.25.10", default-features = false, features = ["png"] }
+rfd = "0.18.0"

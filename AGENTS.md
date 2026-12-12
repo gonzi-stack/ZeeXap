@@ -80,11 +80,15 @@ crates/
       ui/                   pantallas: panel, consola, sql, registros, respaldos, etc.
       theme.rs, state.rs, diagnose.rs
   zeexap-setup/             instalador por usuario (crate aparte, fuera del workspace)
+  zeexap-build/             icono compartido: escribe el .res que se enlaza en cada .exe
+assets/                     zeexap-logo.png y zeexap.ico (icono del ejecutable y del instalador)
 .husky/                     ganchos de git: formato, mensaje de commit y pruebas
 AGENTS.md                   esta guia
 ```
 
-El instalador es un crate aparte porque embebe el binario ya compilado: se genera despues de `cargo build --release`, con `cargo build --release --manifest-path crates/zeexap-setup/Cargo.toml`. Los ganchos necesitan Rust instalado; si `cargo` no esta en el PATH, el control de formato se saltea con un aviso.
+El instalador es un crate aparte porque embebe el binario ya compilado: se genera despues de `cargo build --release`, con `cargo build --release --manifest-path crates/zeexap-setup/Cargo.toml`. Es una ventana nativa de egui (no consola) con ruta de instalacion, acceso directo opcional al escritorio y barra de progreso. Los ganchos necesitan Rust instalado; si `cargo` no esta en el PATH, el control de formato se saltea con un aviso.
+
+El icono del ejecutable sale de `assets/zeexap.ico`: `crates/zeexap-build/icon_res.rs` arma el archivo `.res` (RT_ICON mas RT_GROUP_ICON) y cada `build.rs` lo pasa a `link.exe`, sin dependencias nuevas ni `rc.exe`. Si cambia el logotipo, se regenera el `.ico` y se recompilan la app y el instalador.
 
 Reglas de arquitectura:
 
