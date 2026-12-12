@@ -50,7 +50,7 @@ fn service_row(ui: &mut egui::Ui, view: &AppView, id: ServiceId, actions: &mut V
             }
 
             ui.add_enabled_ui(!busy, |ui| {
-                if widgets::primary_button(ui, "Detener").clicked() {
+                if widgets::danger_button(ui, "Detener").clicked() {
                     actions.push(Action::Stop(id));
                 }
             });

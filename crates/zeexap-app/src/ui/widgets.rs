@@ -136,13 +136,21 @@ pub fn notice_box(ui: &mut egui::Ui, text: &str, color: Color32) {
 }
 
 pub fn primary_button(ui: &mut egui::Ui, text: &str) -> Response {
+    filled_button(ui, text, theme::ACCENT)
+}
+
+pub fn danger_button(ui: &mut egui::Ui, text: &str) -> Response {
+    filled_button(ui, text, theme::DANGER)
+}
+
+fn filled_button(ui: &mut egui::Ui, text: &str, fill: Color32) -> Response {
     let button = egui::Button::new(
         RichText::new(text)
             .size(15.0)
             .color(Color32::WHITE)
             .strong(),
     )
-    .fill(theme::ACCENT)
+    .fill(fill)
     .corner_radius(5)
     .min_size(Vec2::new(120.0, 36.0));
 
