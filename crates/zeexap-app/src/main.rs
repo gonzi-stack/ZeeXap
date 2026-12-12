@@ -12,6 +12,24 @@ use zeexap_core::layout::AppPaths;
 use zeexap_core::logging::AppLog;
 use zeexap_core::settings::Settings;
 
+fn window_size() -> [f32; 2] {
+    let fallback = [940.0, 640.0];
+    let value = match std::env::var("ZEEXAP_WINDOW_SIZE") {
+        Ok(value) => value,
+        Err(_) => return fallback,
+    };
+
+    let (width, height) = match value.split_once('x') {
+        Some(parts) => parts,
+        None => return fallback,
+    };
+
+    let parsed_width = width.trim().parse::<f32>().unwrap_or(fallback[0]);
+    let parsed_height = height.trim().parse::<f32>().unwrap_or(fallback[1]);
+
+    [parsed_width.clamp(680.0, 4000.0), parsed_height.clamp(480.0, 3000.0)]
+}
+
 pub fn startup_tab() -> state::Tab {
     for argument in std::env::args().skip(1) {
         let value = argument.to_lowercase();
@@ -52,9 +70,11 @@ fn main() -> eframe::Result<()> {
     let window_title = format!("zeexap {}", zeexap_core::APP_VERSION);
     let ui_state = paths.data().join("ui");
 
+    let initial_size = window_size();
+
     let options = eframe::NativeOptions {
         viewport: eframe::egui::ViewportBuilder::default()
-            .with_inner_size([940.0, 640.0])
+            .with_inner_size(initial_size)
             .with_min_inner_size([820.0, 540.0])
             .with_title(window_title),
         centered: true,

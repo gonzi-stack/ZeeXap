@@ -52,7 +52,7 @@ pub fn apply(ctx: &egui::Context, choice: ThemeChoice) {
     });
 }
 
-pub fn card_frame(ui: &egui::Ui) -> egui::Frame {
+pub fn card_colors(ui: &egui::Ui) -> (Color32, Color32) {
     let dark = ui.visuals().dark_mode;
     let fill = match dark {
         true => DARK_CARD,
@@ -62,6 +62,12 @@ pub fn card_frame(ui: &egui::Ui) -> egui::Frame {
         true => DARK_BORDER,
         false => LIGHT_BORDER,
     };
+
+    (fill, border)
+}
+
+pub fn card_frame(ui: &egui::Ui) -> egui::Frame {
+    let (fill, border) = card_colors(ui);
 
     egui::Frame::new()
         .fill(fill)

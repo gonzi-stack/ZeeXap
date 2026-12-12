@@ -21,6 +21,7 @@ pub struct ZeexapApp {
     allow_close: bool,
     exit_requested: bool,
     last_frame: Option<Instant>,
+    window_clamped: bool,
 }
 
 impl ZeexapApp {
@@ -47,6 +48,7 @@ impl ZeexapApp {
             allow_close: false,
             exit_requested: false,
             last_frame: None,
+            window_clamped: false,
         }
     }
 
@@ -194,6 +196,37 @@ impl ZeexapApp {
         self.request_exit();
     }
 
+    fn clamp_window_size(&mut self) {
+        if self.window_clamped {
+            return;
+        }
+
+        self.window_clamped = true;
+
+        let info = self.ctx.input(|input| input.viewport().clone());
+        let monitor = match info.monitor_size {
+            Some(size) => size,
+            None => return,
+        };
+        let inner = match info.inner_rect {
+            Some(rect) => rect.size(),
+            None => return,
+        };
+
+        let limit = egui::vec2(monitor.x * 0.94, monitor.y * 0.86);
+        if inner.x <= limit.x && inner.y <= limit.y {
+            return;
+        }
+
+        let target = egui::vec2(inner.x.min(limit.x), inner.y.min(limit.y));
+        self.ctx
+            .send_viewport_cmd(egui::ViewportCommand::InnerSize(target));
+        self.ctx
+            .send_viewport_cmd(egui::ViewportCommand::OuterPosition(egui::pos2(
+                24.0, 24.0,
+            )));
+    }
+
     fn tick_timers(&mut self) {
         let now = Instant::now();
         let delta = match self.last_frame {
@@ -209,6 +242,7 @@ impl ZeexapApp {
 impl eframe::App for ZeexapApp {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         self.tick_timers();
+        self.clamp_window_size();
         self.handle_close_request();
         self.drain_events();
 

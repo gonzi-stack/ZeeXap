@@ -7,14 +7,14 @@ use crate::ui::widgets;
 
 pub fn draw(ui: &mut egui::Ui, view: &mut AppView, actions: &mut Vec<Action>) {
     for id in ServiceId::SHOWN {
-        service_card(ui, view, id, actions);
+        service_row(ui, view, id, actions);
         ui.add_space(10.0);
     }
 
     more_options(ui, actions);
 }
 
-fn service_card(ui: &mut egui::Ui, view: &AppView, id: ServiceId, actions: &mut Vec<Action>) {
+fn service_row(ui: &mut egui::Ui, view: &AppView, id: ServiceId, actions: &mut Vec<Action>) {
     let status = match view.snapshot.status(id) {
         Some(status) => status,
         None => return,
@@ -23,15 +23,12 @@ fn service_card(ui: &mut egui::Ui, view: &AppView, id: ServiceId, actions: &mut 
     let running = status.state.is_running();
     let busy = status.state.is_busy();
 
-    widgets::card(ui, |ui| {
-        ui.horizontal(|ui| {
+    widgets::service_card(ui, &status.state, |ui| {
+        ui.horizontal_wrapped(|ui| {
             widgets::status_dot(ui, theme::status_color(&status.state));
             ui.label(RichText::new(id.label()).size(19.0).strong());
             widgets::state_pill(ui, &status.state);
-
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                widgets::muted(ui, &connection(id, &status));
-            });
+            widgets::muted(ui, &connection(id, &status));
         });
 
         if let ServiceState::Failed(reason) = &status.state {
@@ -41,15 +38,11 @@ fn service_card(ui: &mut egui::Ui, view: &AppView, id: ServiceId, actions: &mut 
 
         if !status.installed {
             ui.add_space(8.0);
-            widgets::notice_box(
-                ui,
-                "No encontrado en la instalacion.",
-                theme::WARN,
-            );
+            widgets::notice_box(ui, "No encontrado en la instalacion.", theme::WARN);
         }
 
         ui.add_space(10.0);
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             if !running {
                 ui.add_enabled_ui(!busy && status.installed, |ui| {
                     if widgets::primary_button(ui, "Iniciar").clicked() {

@@ -3,15 +3,67 @@ use zeexap_core::service::ServiceState;
 
 use crate::theme;
 
-const CARD_HORIZONTAL_MARGIN: f32 = 16.0;
+const CARD_SIDE_MARGIN: f32 = 40.0;
+const SERVICE_SIDE_MARGIN: f32 = 48.0;
 
 pub fn card<R>(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui) -> R) -> egui::InnerResponse<R> {
-    let inner_width = (ui.available_width() - CARD_HORIZONTAL_MARGIN).max(180.0);
-
     theme::card_frame(ui).show(ui, |ui| {
-        ui.set_width(inner_width);
+        let width = (ui.available_width() - CARD_SIDE_MARGIN).max(160.0);
+        ui.set_min_width(width);
         add(ui)
     })
+}
+
+pub fn service_card<R>(
+    ui: &mut egui::Ui,
+    state: &ServiceState,
+    add: impl FnOnce(&mut egui::Ui) -> R,
+) -> egui::InnerResponse<R> {
+    let (fill, border) = theme::card_colors(ui);
+    let shape = egui::Frame::new()
+        .fill(fill)
+        .stroke(egui::Stroke::new(1.0, border))
+        .corner_radius(egui::CornerRadius {
+            nw: 5,
+            sw: 5,
+            ne: 10,
+            se: 10,
+        })
+        .inner_margin(egui::Margin::symmetric(18, 12));
+
+    let response = shape.show(ui, |ui| {
+        let width = (ui.available_width() - SERVICE_SIDE_MARGIN).max(160.0);
+        ui.set_min_width(width);
+        add(ui)
+    });
+
+    paint_state_stripe(ui, response.response.rect, state);
+    response
+}
+
+fn paint_state_stripe(ui: &mut egui::Ui, rect: egui::Rect, state: &ServiceState) {
+    let color = match state {
+        ServiceState::Running => Color32::from_rgb(0x2E, 0xC4, 0x6B),
+        ServiceState::Starting | ServiceState::Stopping => Color32::from_rgb(0xE8, 0xC0, 0x5A),
+        ServiceState::Stopped => Color32::from_rgb(0xC0, 0x3A, 0x3A),
+        ServiceState::Failed(_) => Color32::from_rgb(0x8A, 0x2A, 0x2A),
+    };
+
+    let stripe = egui::Rect::from_min_max(
+        egui::pos2(rect.left() + 1.0, rect.top() + 1.0),
+        egui::pos2(rect.left() + 6.0, rect.bottom() - 1.0),
+    );
+
+    ui.painter().rect_filled(
+        stripe,
+        egui::CornerRadius {
+            nw: 5,
+            sw: 5,
+            ne: 0,
+            se: 0,
+        },
+        color,
+    );
 }
 
 pub fn status_dot(ui: &mut egui::Ui, color: Color32) -> Response {
