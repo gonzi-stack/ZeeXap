@@ -1,57 +1,50 @@
-use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::path::Path;
 
 use crate::identity::{APP_EXE, SHORTCUT_DESCRIPTION, SHORTCUT_NAME};
-use crate::paths;
+use crate::process;
+
+const PROGRAMS_FOLDER: &str = "Programs";
+const DESKTOP_FOLDER: &str = "Desktop";
 
 pub fn create_start_menu(dir: &Path) -> Result<(), String> {
-    let shortcut = paths::start_menu_dir()?.join(SHORTCUT_NAME);
-    create(dir, &shortcut)
+    create(dir, PROGRAMS_FOLDER)
 }
 
 pub fn create_desktop(dir: &Path) -> Result<(), String> {
-    let shortcut = paths::desktop_dir()?.join(SHORTCUT_NAME);
-    create(dir, &shortcut)
+    create(dir, DESKTOP_FOLDER)
 }
 
 pub fn remove_all() {
-    for shortcut in [start_menu_path(), desktop_path()].into_iter().flatten() {
-        let _ = std::fs::remove_file(shortcut);
-    }
+    let script = format!(
+        "foreach ($folder in @([Environment]::GetFolderPath('{PROGRAMS_FOLDER}'), \
+         [Environment]::GetFolderPath('{DESKTOP_FOLDER}'))) {{ \
+         $path = Join-Path $folder '{SHORTCUT_NAME}'; \
+         if (Test-Path $path) {{ Remove-Item -Force $path }} }}"
+    );
+
+    let _ = run_powershell(&script);
 }
 
-fn start_menu_path() -> Option<PathBuf> {
-    paths::start_menu_dir()
-        .ok()
-        .map(|dir| dir.join(SHORTCUT_NAME))
-}
-
-fn desktop_path() -> Option<PathBuf> {
-    paths::desktop_dir().ok().map(|dir| dir.join(SHORTCUT_NAME))
-}
-
-fn create(dir: &Path, shortcut: &Path) -> Result<(), String> {
+fn create(dir: &Path, folder: &str) -> Result<(), String> {
     let app = dir.join(APP_EXE);
     let script = format!(
         "$shell = New-Object -ComObject WScript.Shell; \
-         $link = $shell.CreateShortcut('{}'); \
-         $link.TargetPath = '{}'; \
-         $link.WorkingDirectory = '{}'; \
-         $link.IconLocation = '{},0'; \
-         $link.Description = '{}'; \
+         $folder = [Environment]::GetFolderPath('{folder}'); \
+         $link = $shell.CreateShortcut((Join-Path $folder '{SHORTCUT_NAME}')); \
+         $link.TargetPath = '{app}'; \
+         $link.WorkingDirectory = '{dir}'; \
+         $link.IconLocation = '{app},0'; \
+         $link.Description = '{SHORTCUT_DESCRIPTION}'; \
          $link.Save()",
-        shortcut.display(),
-        app.display(),
-        dir.display(),
-        app.display(),
-        SHORTCUT_DESCRIPTION
+        app = app.display(),
+        dir = dir.display(),
     );
 
     run_powershell(&script)
 }
 
 fn run_powershell(script: &str) -> Result<(), String> {
-    let output = Command::new("powershell")
+    let output = process::hidden("powershell")
         .args(["-NoProfile", "-NonInteractive", "-Command", script])
         .output()
         .map_err(|error| format!("no pude crear el acceso directo: {error}"))?;

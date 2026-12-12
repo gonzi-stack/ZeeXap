@@ -2,6 +2,7 @@ use std::path::Path;
 use std::process::Command;
 
 use crate::paths;
+use crate::process;
 use crate::registry;
 use crate::shortcuts;
 
@@ -95,21 +96,8 @@ fn schedule_self_removal() {
         source.display()
     );
 
-    let mut command = Command::new("powershell");
-    command.args([
-        "-NoProfile",
-        "-NonInteractive",
-        "-WindowStyle",
-        "Hidden",
-        "-Command",
-        &script,
-    ]);
-
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        command.creation_flags(0x0800_0000);
-    }
+    let mut command = process::hidden("powershell");
+    command.args(["-NoProfile", "-NonInteractive", "-Command", &script]);
 
     let _ = command.spawn();
 }

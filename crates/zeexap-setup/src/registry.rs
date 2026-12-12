@@ -1,7 +1,7 @@
 use std::path::Path;
-use std::process::Command;
 
 use crate::identity::{APP_EXE, APP_NAME, PUBLISHER, UNINSTALLER_EXE, UNINSTALL_KEY, VERSION};
+use crate::process;
 
 pub fn register_uninstall(dir: &Path) -> Result<(), String> {
     let app = dir.join(APP_EXE);
@@ -55,5 +55,5 @@ fn add_value(name: &str, value: &str) -> Result<(), String> {
 }
 
 fn run_reg(arguments: &[&str]) -> std::io::Result<std::process::Output> {
-    Command::new("reg").args(arguments).output()
+    process::hidden("reg").args(arguments).output()
 }
