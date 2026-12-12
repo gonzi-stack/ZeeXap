@@ -79,6 +79,7 @@ pub fn run(
     worker.emit_connections();
     worker.emit_deploy_profile();
     worker.emit_snapshot();
+    worker.detect_servers();
     worker.start_autostart();
 
     loop {
@@ -182,6 +183,15 @@ impl Worker {
             Command::Deploy(request) => {
                 self.with_busy(String::from("Desplegando"), |worker| {
                     worker.deploy(*request);
+                })
+            }
+            Command::DetectServers => {
+                self.detect_servers();
+                Control::Continue
+            }
+            Command::InspectServer(profile) => {
+                self.with_busy(String::from("Conectando con el servidor"), |worker| {
+                    worker.inspect_server(*profile);
                 })
             }
             Command::OpenPhpMyAdmin => {

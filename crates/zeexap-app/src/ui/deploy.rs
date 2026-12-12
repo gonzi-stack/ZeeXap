@@ -2,14 +2,153 @@ use eframe::egui::{self, RichText};
 use zeexap_core::deploy::{Engine, Profile};
 
 use crate::state::{Action, AppView};
+use crate::theme;
 use crate::ui::widgets;
 
 pub fn draw(ui: &mut egui::Ui, view: &mut AppView, actions: &mut Vec<Action>) {
+    detected_card(ui, view, actions);
+    ui.add_space(12.0);
+    report_card(ui, view, actions);
+    ui.add_space(12.0);
     server_form(ui, view, actions);
     ui.add_space(12.0);
     project_form(ui, view);
     ui.add_space(12.0);
     actions_row(ui, view, actions);
+
+    request_report(view, actions);
+}
+
+fn request_report(view: &mut AppView, actions: &mut Vec<Action>) {
+    if view.deploy_auto_inspected || view.server_report.is_some() {
+        return;
+    }
+
+    if !view.deploy_profile.is_ready() {
+        return;
+    }
+
+    view.deploy_auto_inspected = true;
+    actions.push(Action::InspectServer);
+}
+
+fn detected_card(ui: &mut egui::Ui, view: &mut AppView, actions: &mut Vec<Action>) {
+    widgets::card(ui, |ui| {
+        ui.horizontal(|ui| {
+            ui.label(RichText::new("Servidores en tu equipo").size(17.0).strong());
+
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if ui.button("Buscar ahora").clicked() {
+                    actions.push(Action::DetectServers);
+                }
+            });
+        });
+
+        widgets::muted(
+            ui,
+            "zeexap busca conexiones SSH guardadas en tu equipo (MobaXterm, PuTTY, llaves en Descargas).",
+        );
+
+        if view.deploy_detected.is_empty() {
+            ui.add_space(6.0);
+            widgets::muted(ui, "Todavia no busque nada. Pulsa Buscar ahora.");
+            return;
+        }
+
+        ui.add_space(6.0);
+
+        for (index, server) in view.deploy_detected.clone().iter().enumerate() {
+            ui.horizontal(|ui| {
+                ui.label(RichText::new(&server.label).size(14.0).strong());
+                widgets::muted(ui, &server.endpoint());
+
+                match server.has_key() {
+                    true => ui.label(RichText::new("llave lista").color(theme::OK).size(12.0)),
+                    false => ui.label(
+                        RichText::new("falta la llave")
+                            .color(theme::WARN)
+                            .size(12.0),
+                    ),
+                };
+
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if widgets::secondary_button(ui, "Conectar y ver").clicked() {
+                        actions.push(Action::UseDetectedServer(index));
+                    }
+
+                    if ui.button("Usar datos").clicked() {
+                        actions.push(Action::ApplyDetectedServer(index));
+                    }
+                });
+            });
+
+            if !server.key_path.is_empty() {
+                widgets::muted(ui, &format!("llave: {}", server.key_path));
+            }
+        }
+    });
+}
+
+fn report_card(ui: &mut egui::Ui, view: &mut AppView, actions: &mut Vec<Action>) {
+    let report = match view.server_report.clone() {
+        Some(report) => report,
+        None => return,
+    };
+
+    widgets::card(ui, |ui| {
+        ui.horizontal(|ui| {
+            ui.label(RichText::new("Que hay en el servidor").size(17.0).strong());
+            widgets::muted(ui, &report.title());
+
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if ui.button("Volver a conectar").clicked() {
+                    actions.push(Action::InspectServer);
+                }
+            });
+        });
+
+        if report.sections.is_empty() {
+            widgets::notice_box(
+                ui,
+                &report
+                    .lines
+                    .first()
+                    .cloned()
+                    .unwrap_or_else(|| String::from("sin datos")),
+                theme::DANGER,
+            );
+            return;
+        }
+
+        ui.add_space(6.0);
+
+        egui::ScrollArea::vertical()
+            .id_salt("zeexap-deploy-report")
+            .max_height(340.0)
+            .min_scrolled_height(340.0)
+            .show(ui, |ui| {
+                for section in &report.sections {
+                    ui.label(RichText::new(&section.title).size(14.0).strong());
+                    ui.add_space(2.0);
+
+                    egui::Grid::new(format!("zeexap-deploy-{}", section.title))
+                        .num_columns(2)
+                        .spacing(egui::vec2(14.0, 4.0))
+                        .show(ui, |ui| {
+                            for item in &section.items {
+                                widgets::field_label(ui, &item.key);
+                                ui.label(RichText::new(&item.value).size(12.5));
+                                ui.end_row();
+                            }
+                        });
+
+                    ui.add_space(8.0);
+                }
+            });
+
+        ui.add_space(4.0);
+        widgets::muted(ui, "Todavia no se subio nada: esto es solo una revision del servidor.");
+    });
 }
 
 fn server_form(ui: &mut egui::Ui, view: &mut AppView, actions: &mut Vec<Action>) {
@@ -148,8 +287,8 @@ fn project_form(ui: &mut egui::Ui, view: &mut AppView) {
 fn actions_row(ui: &mut egui::Ui, view: &mut AppView, actions: &mut Vec<Action>) {
     widgets::card(ui, |ui| {
         ui.horizontal_wrapped(|ui| {
-            if widgets::accent_button(ui, "Desplegar ahora").clicked() {
-                actions.push(Action::RunDeploy);
+            if widgets::accent_button(ui, "Conectar y ver").clicked() {
+                actions.push(Action::InspectServer);
             }
 
             if ui.button("Probar conexion").clicked() {
@@ -169,12 +308,16 @@ fn actions_row(ui: &mut egui::Ui, view: &mut AppView, actions: &mut Vec<Action>)
             {
                 view.deploy_simulate = simulate;
             }
+
+            if ui.button("Desplegar ahora").clicked() {
+                actions.push(Action::RunDeploy);
+            }
         });
 
         ui.add_space(6.0);
         widgets::muted(
             ui,
-            "El despliegue respalda la base actual del servidor antes de tocar nada, y muestra cada paso en la Consola.",
+            "Conectar y ver solo lee el servidor: no sube nada. El despliegue respalda la base del servidor antes de tocar nada.",
         );
     });
 }

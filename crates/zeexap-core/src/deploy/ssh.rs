@@ -17,6 +17,15 @@ pub fn run(profile: &Profile, command: &str) -> Result<Output> {
     platform::run_output(Path::new("ssh"), &args, None)
 }
 
+pub fn run_script(profile: &Profile, script: &Path) -> Result<Output> {
+    let mut args = base_options(profile);
+    args.push(target(profile));
+    args.push(String::from("--"));
+    args.push(String::from("sh -s"));
+
+    platform::run_with_stdin(Path::new("ssh"), &args, script)
+}
+
 pub fn run_checked(profile: &Profile, command: &str) -> Result<String> {
     let output = run(profile, command)?;
     if output.status.success() {
@@ -75,6 +84,8 @@ fn base_options(profile: &Profile) -> Vec<String> {
     let mut args = vec![
         String::from("-o"),
         String::from("BatchMode=yes"),
+        String::from("-o"),
+        String::from("StrictHostKeyChecking=accept-new"),
         String::from("-o"),
         format!("ConnectTimeout={CONNECT_TIMEOUT_SECONDS}"),
         String::from("-p"),

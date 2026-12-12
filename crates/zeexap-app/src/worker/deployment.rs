@@ -1,9 +1,95 @@
 use zeexap_core::commands::{ConsoleLevel, ConsoleLine, DeployRequest, Event};
+use zeexap_core::deploy::detect::DetectedServer;
 use zeexap_core::deploy::{self, Profile};
 
 use super::Worker;
 
+fn profile_from(server: &DetectedServer) -> Profile {
+    let mut profile = Profile {
+        name: server.label.clone(),
+        host: server.host.clone(),
+        ssh_port: server.port,
+        user: server.user.clone(),
+        key_path: server.key_path.clone(),
+        ..Profile::default()
+    };
+
+    profile.normalize();
+    profile
+}
+
 impl Worker {
+    pub(super) fn detect_servers(&mut self) {
+        let servers = deploy::detect::detect_servers();
+        let total = servers.len();
+
+        match total {
+            0 => self.console_warn("No encontre conexiones SSH guardadas en este equipo"),
+            _ => self.console_info(format!("Encontre {total} servidor(es) guardado(s)")),
+        }
+
+        let adopt = !self.deploy_profile.is_ready();
+        let first = servers.first().cloned();
+
+        self.emit(Event::DetectedServers(servers));
+
+        if !adopt {
+            return;
+        }
+
+        let server = match first {
+            Some(server) => server,
+            None => return,
+        };
+
+        self.deploy_profile = profile_from(&server);
+        let _ = deploy::save(&self.deploy_path, &self.deploy_profile);
+        self.emit_deploy_profile();
+        self.console_ok(format!(
+            "Use {} con la llave {}",
+            self.deploy_profile.host, self.deploy_profile.key_path
+        ));
+    }
+
+    pub(super) fn inspect_server(&mut self, profile: Profile) {
+        let mut profile = profile;
+        profile.normalize();
+
+        if !profile.is_ready() {
+            self.console_error("Completa el host y el usuario SSH antes de conectar");
+            return;
+        }
+
+        self.console_info(format!("Conectando a {}", profile.host));
+        let started = std::time::Instant::now();
+
+        match deploy::inspect::inspect(&profile) {
+            Ok(report) => {
+                for line in report.console_lines() {
+                    self.console_info(line);
+                }
+
+                self.console_ok(format!(
+                    "{} respondio en {:.1}s",
+                    profile.host,
+                    started.elapsed().as_secs_f32()
+                ));
+                self.emit(Event::ServerReport(Box::new(report)));
+            }
+            Err(error) => {
+                self.console_error(format!("No pude conectarme: {error}"));
+                self.emit(Event::ServerReport(Box::new(deploy::inspect::Report {
+                    host: profile.host.clone(),
+                    user: profile.user.clone(),
+                    sections: Vec::new(),
+                    lines: vec![error.to_string()],
+                })));
+            }
+        }
+
+        self.emit_deploy_profile();
+    }
+
     pub(super) fn save_deploy_profile(&mut self, profile: Profile) {
         self.deploy_profile = profile;
         self.deploy_profile.normalize();

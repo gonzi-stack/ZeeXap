@@ -70,6 +70,8 @@ impl ZeexapApp {
             Event::Console(line) => self.view.push_console(line),
             Event::Connections(connections) => self.apply_connections(connections),
             Event::DeployProfile(profile) => self.view.deploy_profile = *profile,
+            Event::DetectedServers(servers) => self.view.deploy_detected = servers,
+            Event::ServerReport(report) => self.view.server_report = Some(*report),
             Event::SqlResult(result) => self.apply_sql_result(*result),
             Event::SqlSchema(schema) => self.view.sql_schema = Some(*schema),
             Event::Busy(busy) => self.view.busy = busy,
@@ -173,6 +175,16 @@ impl ZeexapApp {
             Action::TestDeploy => self.bridge.send(Command::TestDeploy(Box::new(self.deploy_request()))),
             Action::RunDeploy => self.bridge.send(Command::Deploy(Box::new(self.deploy_request()))),
             Action::PickSshKey => self.pick_ssh_key(),
+            Action::DetectServers => self.bridge.send(Command::DetectServers),
+            Action::UseDetectedServer(index) => {
+                if self.apply_detected_server(index) {
+                    self.inspect_server();
+                }
+            }
+            Action::ApplyDetectedServer(index) => {
+                self.apply_detected_server(index);
+            }
+            Action::InspectServer => self.inspect_server(),
             Action::RunSql => self.run_sql(),
             Action::RefreshSqlSchema => self.refresh_sql_schema(),
             Action::ExportSqlCsv => self.export_sql_csv(),
@@ -191,6 +203,35 @@ impl ZeexapApp {
                 }
             }
         }
+    }
+
+    fn apply_detected_server(&mut self, index: usize) -> bool {
+        let server = match self.view.deploy_detected.get(index) {
+            Some(server) => server.clone(),
+            None => return false,
+        };
+
+        let profile = &mut self.view.deploy_profile;
+        profile.name = server.label.clone();
+        profile.host = server.host.clone();
+        profile.ssh_port = server.port;
+        profile.user = server.user.clone();
+
+        if !server.key_path.is_empty() {
+            profile.key_path = server.key_path.clone();
+        }
+
+        profile.normalize();
+
+        self.bridge
+            .send(Command::SaveDeployProfile(Box::new(profile.clone())));
+        true
+    }
+
+    fn inspect_server(&mut self) {
+        self.view.deploy_auto_inspected = true;
+        self.bridge
+            .send(Command::InspectServer(Box::new(self.view.deploy_profile.clone())));
     }
 
     fn sql_request(&self) -> zeexap_core::commands::SqlRequest {

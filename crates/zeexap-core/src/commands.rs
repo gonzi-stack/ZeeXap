@@ -2,6 +2,8 @@ use std::path::PathBuf;
 
 use crate::backup::BackupInfo;
 use crate::connections::Connection;
+use crate::deploy::detect::DetectedServer;
+use crate::deploy::inspect::Report;
 use crate::deploy::Profile;
 use crate::sql::{QueryResult, SchemaInfo};
 use crate::repair::RepairReport;
@@ -26,6 +28,8 @@ pub enum Command {
     SaveDeployProfile(Box<Profile>),
     TestDeploy(Box<DeployRequest>),
     Deploy(Box<DeployRequest>),
+    DetectServers,
+    InspectServer(Box<Profile>),
     RunSql(Box<SqlRequest>),
     LoadSqlSchema(Box<SqlRequest>),
     OpenPhpMyAdmin,
@@ -117,6 +121,8 @@ pub enum Event {
     Backups(Vec<BackupInfo>),
     Connections(Vec<Connection>),
     DeployProfile(Box<Profile>),
+    DetectedServers(Vec<DetectedServer>),
+    ServerReport(Box<Report>),
     SqlResult(Box<QueryResult>),
     SqlSchema(Box<SchemaInfo>),
     Repair(Box<RepairReport>),

@@ -98,6 +98,10 @@ pub enum Action {
     TestDeploy,
     RunDeploy,
     PickSshKey,
+    DetectServers,
+    UseDetectedServer(usize),
+    ApplyDetectedServer(usize),
+    InspectServer,
     RunSql,
     RefreshSqlSchema,
     ExportSqlCsv,
@@ -149,6 +153,9 @@ pub struct AppView {
     pub sql_history: Vec<String>,
     pub sql_defaults_done: bool,
     pub sql_editor: SqlEditorState,
+    pub deploy_detected: Vec<zeexap_core::deploy::detect::DetectedServer>,
+    pub server_report: Option<zeexap_core::deploy::inspect::Report>,
+    pub deploy_auto_inspected: bool,
 }
 
 impl AppView {
@@ -179,6 +186,9 @@ impl AppView {
             sql_history: Vec::new(),
             sql_defaults_done: false,
             sql_editor: SqlEditorState::default(),
+            deploy_detected: Vec::new(),
+            server_report: None,
+            deploy_auto_inspected: false,
         }
     }
 

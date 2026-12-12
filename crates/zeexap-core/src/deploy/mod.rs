@@ -7,6 +7,8 @@ use crate::fsutil;
 
 pub mod bundle;
 pub mod compose;
+pub mod detect;
+pub mod inspect;
 pub mod run;
 pub mod ssh;
 
