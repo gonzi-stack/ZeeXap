@@ -50,7 +50,9 @@ impl PersistedState {
     }
 
     pub fn find(&self, service: ServiceId) -> Option<&PersistedService> {
-        self.services.iter().find(|entry| entry.id == service.slug())
+        self.services
+            .iter()
+            .find(|entry| entry.id == service.slug())
     }
 }
 
@@ -65,7 +67,10 @@ mod tests {
         state.upsert(ServiceId::Apache, 200, 8090);
 
         assert_eq!(state.services.len(), 1);
-        assert_eq!(state.find(ServiceId::Apache).map(|entry| entry.pid), Some(200));
+        assert_eq!(
+            state.find(ServiceId::Apache).map(|entry| entry.pid),
+            Some(200)
+        );
     }
 
     #[test]

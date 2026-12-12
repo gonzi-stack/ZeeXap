@@ -97,7 +97,10 @@ pub fn status_dot(ui: &mut egui::Ui, color: Color32) -> Response {
 }
 
 pub fn pill(ui: &mut egui::Ui, text: &str, color: Color32) {
-    let label = RichText::new(text).color(Color32::WHITE).size(12.0).strong();
+    let label = RichText::new(text)
+        .color(Color32::WHITE)
+        .size(12.0)
+        .strong();
     ui.horizontal(|ui| {
         egui::Frame::new()
             .fill(color)

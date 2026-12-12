@@ -6,10 +6,10 @@ use crate::deploy::detect::DetectedServer;
 use crate::deploy::files::{CompareReport, RemoteEntry};
 use crate::deploy::inspect::Report;
 use crate::deploy::Profile;
-use crate::sql::{QueryResult, SchemaInfo};
 use crate::repair::RepairReport;
 use crate::service::{ServiceId, SupervisorSnapshot};
 use crate::settings::Settings;
+use crate::sql::{QueryResult, SchemaInfo};
 
 #[derive(Clone, Debug)]
 pub enum Command {
@@ -30,6 +30,7 @@ pub enum Command {
     TestDeploy(Box<DeployRequest>),
     Deploy(Box<DeployRequest>),
     DetectServers,
+    InstallStack,
     InspectServer(Box<Profile>),
     ListServerFiles(String),
     CompareServer(String),

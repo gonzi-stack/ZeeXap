@@ -21,7 +21,11 @@ pub struct RenderedConfigs {
     pub php_ini: PathBuf,
 }
 
-pub fn render_all(paths: &AppPaths, stack: &StackLayout, ports: ServicePorts) -> Result<RenderedConfigs> {
+pub fn render_all(
+    paths: &AppPaths,
+    stack: &StackLayout,
+    ports: ServicePorts,
+) -> Result<RenderedConfigs> {
     Ok(RenderedConfigs {
         httpd_conf: apache::render(paths, stack, ports)?,
         my_ini: mysql::render(paths, stack, ports)?,

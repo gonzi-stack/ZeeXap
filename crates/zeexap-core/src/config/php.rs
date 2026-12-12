@@ -24,7 +24,9 @@ pub fn render(paths: &AppPaths, stack: &StackLayout, ports: ServicePorts) -> Res
         .unwrap_or_else(|| PathBuf::from("ext"));
 
     let base = match stack.php_ini_effective() {
-        Some(path) => fsutil::read_text_optional(&path).unwrap_or_else(|| FALLBACK_BASE.to_string()),
+        Some(path) => {
+            fsutil::read_text_optional(&path).unwrap_or_else(|| FALLBACK_BASE.to_string())
+        }
         None => FALLBACK_BASE.to_string(),
     };
 

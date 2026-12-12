@@ -1,4 +1,4 @@
-/target
+target/
 **/*.rs.bk
 *.pdb
 *.zip
@@ -7,3 +7,7 @@
 .vscode
 dist
 zeexap.exe
+node_modules
+dist-installer
+*.log
+.husky/_

@@ -94,7 +94,10 @@ pub fn render(paths: &AppPaths, stack: &StackLayout, ports: ServicePorts) -> Res
             ("PID_FILE", to_unix(&paths.run_dir().join("httpd.pid"))),
             ("MODULES_BLOCK", modules_block(stack)),
             ("MIME_TYPES_BLOCK", mime_types_block(stack)),
-            ("PHP_HANDLER", php_handler(stack, &conf_dir, &document_root, ports)),
+            (
+                "PHP_HANDLER",
+                php_handler(stack, &conf_dir, &document_root, ports),
+            ),
             ("PHPMYADMIN_ALIAS", phpmyadmin_alias(stack)),
         ],
     );

@@ -39,9 +39,11 @@ fn main() {
     }
 
     let root = std::env::var("ZEEXAP_STACK_ROOT").ok().map(PathBuf::from);
-    let mut settings = Settings::default();
-    settings.stack_root = root;
-    settings.auto_restart_crashes = true;
+    let settings = Settings {
+        stack_root: root,
+        auto_restart_crashes: true,
+        ..Settings::default()
+    };
 
     let mut supervisor = Supervisor::new(paths, settings.clone());
     println!("pila: {:?}", supervisor.stack_root_path());
@@ -59,8 +61,16 @@ fn main() {
     let client = stack.php_cli();
 
     run_query(&client, port, "CREATE DATABASE IF NOT EXISTS zeexap_check");
-    run_query(&client, port, "CREATE TABLE IF NOT EXISTS zeexap_check.prueba (id INT PRIMARY KEY, nota VARCHAR(40))");
-    run_query(&client, port, "INSERT INTO zeexap_check.prueba VALUES (1, 'hola')");
+    run_query(
+        &client,
+        port,
+        "CREATE TABLE IF NOT EXISTS zeexap_check.prueba (id INT PRIMARY KEY, nota VARCHAR(40))",
+    );
+    run_query(
+        &client,
+        port,
+        "INSERT INTO zeexap_check.prueba VALUES (1, 'hola')",
+    );
     println!(
         "conteo inicial: {:?}",
         run_query(&client, port, "SELECT COUNT(*) FROM zeexap_check.prueba")
@@ -100,7 +110,12 @@ fn main() {
     println!("analisis de reparacion:");
     let report = repair::run(&mut supervisor);
     for step in &report.steps {
-        println!("  [{}] {} - {}", step.status.label(), step.title, step.detail);
+        println!(
+            "  [{}] {} - {}",
+            step.status.label(),
+            step.title,
+            step.detail
+        );
     }
 
     for id in [ServiceId::Apache, ServiceId::Php, ServiceId::Mysql] {
@@ -212,7 +227,9 @@ fn http_get(port: u16, path: &str) -> Option<String> {
     use std::net::TcpStream;
 
     let mut stream = TcpStream::connect(("127.0.0.1", port)).ok()?;
-    stream.set_read_timeout(Some(Duration::from_secs(10))).ok()?;
+    stream
+        .set_read_timeout(Some(Duration::from_secs(10)))
+        .ok()?;
     let request = format!("GET {path} HTTP/1.0\r\nHost: 127.0.0.1:{port}\r\n\r\n");
     stream.write_all(request.as_bytes()).ok()?;
 

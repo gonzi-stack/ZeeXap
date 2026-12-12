@@ -58,7 +58,11 @@ fn attach_log(command: &mut Command, log_file: &Path) {
 }
 
 fn open_append(path: &Path) -> Option<Stdio> {
-    let file = OpenOptions::new().create(true).append(true).open(path).ok()?;
+    let file = OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)
+        .ok()?;
     Some(Stdio::from(file))
 }
 
@@ -80,8 +84,8 @@ pub fn run_output(exe: &Path, args: &[String], workdir: Option<&Path>) -> Result
 pub fn run_with_stdin(exe: &Path, args: &[String], stdin_file: &Path) -> Result<Output> {
     ensure_executable(exe)?;
 
-    let input = std::fs::File::open(stdin_file)
-        .map_err(|error| ZeexapError::io_at(stdin_file, error))?;
+    let input =
+        std::fs::File::open(stdin_file).map_err(|error| ZeexapError::io_at(stdin_file, error))?;
 
     let mut command = Command::new(exe);
     command.args(args).stdin(Stdio::from(input));
@@ -111,7 +115,7 @@ pub fn kill_tree(pid: u32) -> Result<()> {
             return Ok(());
         }
 
-        return Err(ZeexapError::process(stderr));
+        Err(ZeexapError::process(stderr))
     }
 
     #[cfg(unix)]
@@ -151,7 +155,7 @@ pub fn pid_alive(pid: u32) -> bool {
         };
 
         let text = String::from_utf8_lossy(&output.stdout);
-        return text.contains(&format!("\"{pid}\""));
+        text.contains(&format!("\"{pid}\""))
     }
 
     #[cfg(unix)]
@@ -167,7 +171,11 @@ pub fn pid_alive(pid: u32) -> bool {
 pub fn listening_port_of(pid: u32) -> Option<u16> {
     #[cfg(windows)]
     {
-        let args = vec![String::from("-ano"), String::from("-p"), String::from("tcp")];
+        let args = vec![
+            String::from("-ano"),
+            String::from("-p"),
+            String::from("tcp"),
+        ];
         let output = run_output(Path::new("netstat"), &args, None).ok()?;
         let text = String::from_utf8_lossy(&output.stdout);
 
@@ -186,7 +194,7 @@ pub fn listening_port_of(pid: u32) -> Option<u16> {
             return Some(port);
         }
 
-        return None;
+        None
     }
 
     #[cfg(unix)]
@@ -230,7 +238,7 @@ pub fn processes_with_executable(image_name: &str, target: &Path) -> Vec<u32> {
             Err(_) => return Vec::new(),
         };
 
-        return parse_process_list(&String::from_utf8_lossy(&output.stdout), &expected);
+        parse_process_list(&String::from_utf8_lossy(&output.stdout), &expected)
     }
 
     #[cfg(unix)]
@@ -266,12 +274,20 @@ fn parse_process_list(text: &str, expected_path: &str) -> Vec<u32> {
     let mut pids = Vec::new();
     for line in text.lines() {
         let mut parts = line.splitn(2, '|');
-        let pid = match parts.next().and_then(|value| value.trim().parse::<u32>().ok()) {
+        let pid = match parts
+            .next()
+            .and_then(|value| value.trim().parse::<u32>().ok())
+        {
             Some(pid) => pid,
             None => continue,
         };
 
-        let executable = parts.next().unwrap_or_default().trim().to_lowercase().replace('/', "\\");
+        let executable = parts
+            .next()
+            .unwrap_or_default()
+            .trim()
+            .to_lowercase()
+            .replace('/', "\\");
         if executable != expected_path {
             continue;
         }
@@ -282,9 +298,10 @@ fn parse_process_list(text: &str, expected_path: &str) -> Vec<u32> {
     pids
 }
 
-pub fn pid_on_port(port: u16) -> Option<u32> {    #[cfg(windows)]
+pub fn pid_on_port(port: u16) -> Option<u32> {
+    #[cfg(windows)]
     {
-        return parse_pid_from_netstat(port);
+        parse_pid_from_netstat(port)
     }
 
     #[cfg(unix)]
@@ -295,7 +312,11 @@ pub fn pid_on_port(port: u16) -> Option<u32> {    #[cfg(windows)]
 
 #[cfg(windows)]
 fn parse_pid_from_netstat(port: u16) -> Option<u32> {
-    let args = vec![String::from("-ano"), String::from("-p"), String::from("tcp")];
+    let args = vec![
+        String::from("-ano"),
+        String::from("-p"),
+        String::from("tcp"),
+    ];
     let output = run_output(Path::new("netstat"), &args, None).ok()?;
     let text = String::from_utf8_lossy(&output.stdout);
     let needle = format!(":{port} ");

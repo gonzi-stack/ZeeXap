@@ -115,11 +115,18 @@ fn last_backup_hint(view: &AppView) -> String {
 fn list_card(ui: &mut egui::Ui, view: &mut AppView, actions: &mut Vec<Action>) {
     widgets::card(ui, |ui| {
         ui.label(RichText::new("Respaldos disponibles").size(17.0).strong());
-        widgets::muted(ui, "Restaurar reemplaza los datos actuales del motor de base de datos.");
+        widgets::muted(
+            ui,
+            "Restaurar reemplaza los datos actuales del motor de base de datos.",
+        );
         ui.add_space(8.0);
 
         if view.backups.is_empty() {
-            widgets::notice_box(ui, "Sin respaldos. Crea el primero con el boton de arriba.", theme::WARN);
+            widgets::notice_box(
+                ui,
+                "Sin respaldos. Crea el primero con el boton de arriba.",
+                theme::WARN,
+            );
             return;
         }
 
@@ -151,17 +158,21 @@ fn list_card(ui: &mut egui::Ui, view: &mut AppView, actions: &mut Vec<Action>) {
                                     egui::Layout::right_to_left(egui::Align::Center),
                                     |ui| {
                                         if ui.button("Eliminar").clicked() {
-                                            actions.push(Action::RequestConfirm(Confirm::DeleteBackup {
-                                                path: backup.path.clone(),
-                                                label: backup.file_name.clone(),
-                                            }));
+                                            actions.push(Action::RequestConfirm(
+                                                Confirm::DeleteBackup {
+                                                    path: backup.path.clone(),
+                                                    label: backup.file_name.clone(),
+                                                },
+                                            ));
                                         }
 
                                         if ui.button("Restaurar").clicked() {
-                                            actions.push(Action::RequestConfirm(Confirm::RestoreBackup {
-                                                path: backup.path.clone(),
-                                                label: backup.file_name.clone(),
-                                            }));
+                                            actions.push(Action::RequestConfirm(
+                                                Confirm::RestoreBackup {
+                                                    path: backup.path.clone(),
+                                                    label: backup.file_name.clone(),
+                                                },
+                                            ));
                                         }
                                     },
                                 );

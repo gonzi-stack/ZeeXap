@@ -180,9 +180,12 @@ impl Worker {
                     worker.load_sql_schema(*request);
                 })
             }
-            Command::Deploy(request) => {
-                self.with_busy(String::from("Desplegando"), |worker| {
-                    worker.deploy(*request);
+            Command::Deploy(request) => self.with_busy(String::from("Desplegando"), |worker| {
+                worker.deploy(*request);
+            }),
+            Command::InstallStack => {
+                self.with_busy(String::from("Descargando la pila"), |worker| {
+                    worker.install_stack();
                 })
             }
             Command::DetectServers => {

@@ -203,7 +203,10 @@ fn tool_call(bridge: &Bridge, data_dir: &std::path::Path, params: &Value) -> Tex
         .and_then(Value::as_str)
         .ok_or_else(|| String::from("falta el nombre de la herramienta"))?;
 
-    let args = params.get("arguments").cloned().unwrap_or_else(|| json!({}));
+    let args = params
+        .get("arguments")
+        .cloned()
+        .unwrap_or_else(|| json!({}));
     tools::call(bridge, data_dir, name, &args)
 }
 
@@ -314,7 +317,12 @@ fn respond_text(stream: &mut TcpStream, status: u16, body: &str) -> std::io::Res
     write_response(stream, status, "text/plain; charset=utf-8", body)
 }
 
-fn write_response(stream: &mut TcpStream, status: u16, content_type: &str, body: &str) -> std::io::Result<()> {
+fn write_response(
+    stream: &mut TcpStream,
+    status: u16,
+    content_type: &str,
+    body: &str,
+) -> std::io::Result<()> {
     let reason = match status {
         200 => "OK",
         202 => "Accepted",
@@ -422,8 +430,8 @@ mod tests {
             token: String::new(),
         };
 
-        let server = Server::start(config, bridge, std::path::PathBuf::from("."))
-            .expect("servidor");
+        let server =
+            Server::start(config, bridge, std::path::PathBuf::from(".")).expect("servidor");
         let port = server.port();
 
         let body = json!({ "jsonrpc": "2.0", "id": 7, "method": "tools/list" }).to_string();
@@ -435,9 +443,7 @@ mod tests {
         stream.write_all(request.as_bytes()).expect("envio");
 
         let mut response = String::new();
-        stream
-            .read_to_string(&mut response)
-            .expect("lectura");
+        stream.read_to_string(&mut response).expect("lectura");
 
         assert!(response.contains("HTTP/1.1 200"));
         assert!(response.contains("vps_comparar"));
@@ -456,8 +462,8 @@ mod tests {
             token: String::new(),
         };
 
-        let server = Server::start(config, bridge, std::path::PathBuf::from("."))
-            .expect("servidor");
+        let server =
+            Server::start(config, bridge, std::path::PathBuf::from(".")).expect("servidor");
         let port = server.port();
 
         let body = json!({ "jsonrpc": "2.0", "id": 9, "method": "initialize" }).to_string();

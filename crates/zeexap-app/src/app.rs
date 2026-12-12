@@ -35,7 +35,12 @@ impl ZeexapApp {
         log: AppLog,
     ) -> Self {
         theme::apply(&cc.egui_ctx, settings.theme);
-        let bridge = Bridge::spawn(paths.clone(), settings.clone(), log.clone(), cc.egui_ctx.clone());
+        let bridge = Bridge::spawn(
+            paths.clone(),
+            settings.clone(),
+            log.clone(),
+            cc.egui_ctx.clone(),
+        );
         let agent = Agent::new(&bridge, &settings, paths.data());
         let mut view = AppView::new(settings);
         view.tab = crate::startup_tab();
@@ -201,7 +206,9 @@ impl ZeexapApp {
             "deploy_key" => profile.key_path = value,
             "deploy_remote_dir" => profile.remote_dir = value,
             "deploy_domain" => profile.domain = value,
-            "deploy_web_port" => profile.web_port = value.trim().parse().unwrap_or(profile.web_port),
+            "deploy_web_port" => {
+                profile.web_port = value.trim().parse().unwrap_or(profile.web_port)
+            }
             "deploy_databases" => {
                 profile.databases = value
                     .split(',')
@@ -241,10 +248,15 @@ impl ZeexapApp {
             Action::SaveDeployProfile(profile) => {
                 self.bridge.send(Command::SaveDeployProfile(profile));
             }
-            Action::TestDeploy => self.bridge.send(Command::TestDeploy(Box::new(self.deploy_request()))),
-            Action::RunDeploy => self.bridge.send(Command::Deploy(Box::new(self.deploy_request()))),
+            Action::TestDeploy => self
+                .bridge
+                .send(Command::TestDeploy(Box::new(self.deploy_request()))),
+            Action::RunDeploy => self
+                .bridge
+                .send(Command::Deploy(Box::new(self.deploy_request()))),
             Action::PickSshKey => self.pick_ssh_key(),
             Action::DetectServers => self.bridge.send(Command::DetectServers),
+            Action::InstallStack => self.bridge.send(Command::InstallStack),
             Action::UseDetectedServer(index) => {
                 if self.apply_detected_server(index) {
                     self.inspect_server();
@@ -276,7 +288,8 @@ impl ZeexapApp {
             Action::ConfirmAccept => self.accept_confirm(),
             Action::OpenPhpMyAdminProject => {
                 if let Err(error) = phpmyadmin::open_project_page() {
-                    self.view.notify(zeexap_core::commands::Notice::error(error.to_string()));
+                    self.view
+                        .notify(zeexap_core::commands::Notice::error(error.to_string()));
                 }
             }
         }
@@ -307,8 +320,9 @@ impl ZeexapApp {
 
     fn inspect_server(&mut self) {
         self.view.deploy_auto_inspected = true;
-        self.bridge
-            .send(Command::InspectServer(Box::new(self.view.deploy_profile.clone())));
+        self.bridge.send(Command::InspectServer(Box::new(
+            self.view.deploy_profile.clone(),
+        )));
     }
 
     fn deploy_request(&self) -> zeexap_core::commands::DeployRequest {
@@ -354,7 +368,9 @@ impl ZeexapApp {
         self.exit_requested = true;
         self.view.confirm = None;
         self.bridge.request_shutdown();
-        self.view.notify(zeexap_core::commands::Notice::info("Deteniendo servicios y saliendo"));
+        self.view.notify(zeexap_core::commands::Notice::info(
+            "Deteniendo servicios y saliendo",
+        ));
     }
 
     fn accept_confirm(&mut self) {
@@ -388,7 +404,8 @@ impl ZeexapApp {
             return;
         }
 
-        self.ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+        self.ctx
+            .send_viewport_cmd(egui::ViewportCommand::CancelClose);
 
         if !self.view.snapshot.any_active() {
             self.allow_close = true;
@@ -430,9 +447,7 @@ impl ZeexapApp {
         self.ctx
             .send_viewport_cmd(egui::ViewportCommand::InnerSize(target));
         self.ctx
-            .send_viewport_cmd(egui::ViewportCommand::OuterPosition(egui::pos2(
-                24.0, 24.0,
-            )));
+            .send_viewport_cmd(egui::ViewportCommand::OuterPosition(egui::pos2(24.0, 24.0)));
     }
 
     fn tick_timers(&mut self) {

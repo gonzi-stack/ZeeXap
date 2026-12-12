@@ -125,7 +125,9 @@ pub fn create(supervisor: &Supervisor, include_htdocs: bool) -> Result<BackupInf
         return Err(error);
     }
 
-    let size_bytes = std::fs::metadata(&target).map(|metadata| metadata.len()).unwrap_or(0);
+    let size_bytes = std::fs::metadata(&target)
+        .map(|metadata| metadata.len())
+        .unwrap_or(0);
 
     Ok(BackupInfo {
         path: target,
@@ -199,11 +201,17 @@ pub fn list(directory: &Path) -> Vec<BackupInfo> {
 
     let mut backups: Vec<BackupInfo> = entries
         .flatten()
-        .filter(|entry| entry.path().extension().map(|ext| ext == "zip").unwrap_or(false))
+        .filter(|entry| {
+            entry
+                .path()
+                .extension()
+                .map(|ext| ext == "zip")
+                .unwrap_or(false)
+        })
         .filter_map(|entry| inspect(&entry.path()))
         .collect();
 
-    backups.sort_by(|left, right| right.created_at.cmp(&left.created_at));
+    backups.sort_by_key(|backup| std::cmp::Reverse(backup.created_at));
     backups.truncate(MAX_LIST);
     backups
 }

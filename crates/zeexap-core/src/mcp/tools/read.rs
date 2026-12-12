@@ -64,7 +64,9 @@ pub(super) fn estado(bridge: &Bridge) -> Result<String, String> {
 }
 
 pub(super) fn consola(bridge: &Bridge, args: &Value) -> Result<String, String> {
-    let limit = arg_usize(args, "limite").unwrap_or(MAX_CONSOLE).min(MAX_CONSOLE);
+    let limit = arg_usize(args, "limite")
+        .unwrap_or(MAX_CONSOLE)
+        .min(MAX_CONSOLE);
     let shared = lock(bridge);
 
     let lines: Vec<String> = shared
@@ -87,7 +89,9 @@ pub(super) fn consola(bridge: &Bridge, args: &Value) -> Result<String, String> {
 
 pub(super) fn registro(bridge: &Bridge, data_dir: &Path, args: &Value) -> Result<String, String> {
     let service = arg_str(args, "servicio").ok_or_else(|| String::from("falta el servicio"))?;
-    let limit = arg_usize(args, "limite").unwrap_or(MAX_LOG_LINES).min(MAX_LOG_LINES);
+    let limit = arg_usize(args, "limite")
+        .unwrap_or(MAX_LOG_LINES)
+        .min(MAX_LOG_LINES);
 
     let path = {
         let shared = lock(bridge);
@@ -146,7 +150,8 @@ pub(super) fn sugerencias(bridge: &Bridge, args: &Value) -> Result<String, Strin
         None => Vec::new(),
     };
 
-    serde_json::to_string_pretty(&json!({ "sugerencias": items })).map_err(|error| error.to_string())
+    serde_json::to_string_pretty(&json!({ "sugerencias": items }))
+        .map_err(|error| error.to_string())
 }
 
 fn build_schema(tables: &[(String, Vec<String>)]) -> Option<SchemaInfo> {

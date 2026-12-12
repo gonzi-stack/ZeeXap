@@ -154,11 +154,18 @@ impl Supervisor {
         slot.last_error = Some(reason);
 
         if !self.settings.auto_restart_crashes {
-            self.set_failure(id, String::from("el servicio se detuvo de forma inesperada"));
+            self.set_failure(
+                id,
+                String::from("el servicio se detuvo de forma inesperada"),
+            );
             return;
         }
 
-        let attempts = self.slots.get(&id).map(|slot| slot.auto_restarts).unwrap_or(0);
+        let attempts = self
+            .slots
+            .get(&id)
+            .map(|slot| slot.auto_restarts)
+            .unwrap_or(0);
         if attempts >= MAX_AUTO_RESTARTS {
             self.set_failure(
                 id,
@@ -187,7 +194,11 @@ impl Supervisor {
     }
 
     pub(crate) fn process_exited(&mut self, id: ServiceId) -> bool {
-        match self.slots.get_mut(&id).and_then(|slot| slot.process.as_mut()) {
+        match self
+            .slots
+            .get_mut(&id)
+            .and_then(|slot| slot.process.as_mut())
+        {
             Some(process) => !process.is_running(),
             None => true,
         }
@@ -240,6 +251,8 @@ impl Supervisor {
     }
 
     pub(crate) fn slot_mut(&mut self, id: ServiceId) -> &mut ServiceSlot {
-        self.slots.entry(id).or_insert_with(|| ServiceSlot::new(self.settings.port_for(id)))
+        self.slots
+            .entry(id)
+            .or_insert_with(|| ServiceSlot::new(self.settings.port_for(id)))
     }
 }

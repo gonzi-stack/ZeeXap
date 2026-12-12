@@ -46,7 +46,10 @@ impl Worker {
             }
         };
 
-        self.console_ok(format!("Instalacion encontrada en {}", stack.root.display()));
+        self.console_ok(format!(
+            "Instalacion encontrada en {}",
+            stack.root.display()
+        ));
 
         let snapshot = self.supervisor.snapshot();
         for status in &snapshot.services {

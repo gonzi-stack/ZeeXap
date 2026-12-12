@@ -191,10 +191,7 @@ impl Agent {
                     .server_files
                     .as_ref()
                     .map(|listing| format!("{} - {}", listing.dir, listing.summary())),
-                compare: view
-                    .server_compare
-                    .as_ref()
-                    .map(|report| report.summary()),
+                compare: view.server_compare.as_ref().map(|report| report.summary()),
             },
         };
 

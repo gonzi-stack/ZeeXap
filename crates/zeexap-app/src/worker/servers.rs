@@ -48,7 +48,9 @@ impl Worker {
                 let endpoint = candidate.endpoint();
                 self.connections.upsert(candidate);
                 self.save_connections();
-                self.console_ok(format!("Conexion agregada: {label} ({endpoint}, {version})"));
+                self.console_ok(format!(
+                    "Conexion agregada: {label} ({endpoint}, {version})"
+                ));
             }
             Err(error) => {
                 self.console_error(format!("No pude conectar con esa base: {error}"));

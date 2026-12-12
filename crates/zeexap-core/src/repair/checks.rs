@@ -44,11 +44,7 @@ pub fn check_binaries(report: &mut RepairReport, stack: &StackLayout) {
     );
 }
 
-pub fn regenerate_configs(
-    report: &mut RepairReport,
-    supervisor: &Supervisor,
-    stack: &StackLayout,
-) {
+pub fn regenerate_configs(report: &mut RepairReport, supervisor: &Supervisor, stack: &StackLayout) {
     match supervisor.ensure_configs() {
         Ok(configs) => report.push(
             "Configuraciones regeneradas",
@@ -71,11 +67,7 @@ pub fn regenerate_configs(
     }
 }
 
-pub fn check_directories(
-    report: &mut RepairReport,
-    supervisor: &Supervisor,
-    stack: &StackLayout,
-) {
+pub fn check_directories(report: &mut RepairReport, supervisor: &Supervisor, stack: &StackLayout) {
     let mut created = Vec::new();
     for directory in [
         stack.htdocs.clone(),

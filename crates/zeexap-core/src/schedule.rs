@@ -10,7 +10,11 @@ pub fn is_due(last: Option<DateTime<Utc>>, interval_minutes: u32, now: DateTime<
     now >= last + interval
 }
 
-pub fn next_run(last: Option<DateTime<Utc>>, interval_minutes: u32, now: DateTime<Utc>) -> DateTime<Utc> {
+pub fn next_run(
+    last: Option<DateTime<Utc>>,
+    interval_minutes: u32,
+    now: DateTime<Utc>,
+) -> DateTime<Utc> {
     let last = match last {
         Some(last) => last,
         None => return now,

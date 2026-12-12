@@ -50,7 +50,9 @@ impl Bridge {
     }
 
     pub fn request_shutdown(&self) {
-        let _ = self.commands.send(WorkerMessage::Command(Command::Shutdown));
+        let _ = self
+            .commands
+            .send(WorkerMessage::Command(Command::Shutdown));
     }
 
     pub fn poll(&self) -> Vec<Event> {

@@ -69,11 +69,7 @@ fn files_card(ui: &mut egui::Ui, view: &mut AppView, actions: &mut Vec<Action>) 
                         };
 
                         ui.horizontal(|ui| {
-                            ui.label(
-                                RichText::new(&entry.path)
-                                    .monospace()
-                                    .size(12.0),
-                            );
+                            ui.label(RichText::new(&entry.path).monospace().size(12.0));
                             widgets::muted(ui, &icon);
                         });
                     }
@@ -91,7 +87,11 @@ fn compare_block(ui: &mut egui::Ui, view: &AppView) {
     };
 
     ui.add_space(10.0);
-    ui.label(RichText::new("Que cambiaria al desplegar").size(15.0).strong());
+    ui.label(
+        RichText::new("Que cambiaria al desplegar")
+            .size(15.0)
+            .strong(),
+    );
     widgets::muted(
         ui,
         &format!(
@@ -125,7 +125,10 @@ fn compare_block(ui: &mut egui::Ui, view: &AppView) {
         });
 
     ui.add_space(4.0);
-    widgets::muted(ui, "+ nuevo   ~ modificado   - solo en el servidor   = igual");
+    widgets::muted(
+        ui,
+        "+ nuevo   ~ modificado   - solo en el servidor   = igual",
+    );
 }
 
 fn size_label(size: u64) -> String {
@@ -264,7 +267,10 @@ fn report_card(ui: &mut egui::Ui, view: &mut AppView, actions: &mut Vec<Action>)
             });
 
         ui.add_space(4.0);
-        widgets::muted(ui, "Todavia no se subio nada: esto es solo una revision del servidor.");
+        widgets::muted(
+            ui,
+            "Todavia no se subio nada: esto es solo una revision del servidor.",
+        );
     });
 }
 
@@ -318,10 +324,7 @@ fn server_form(ui: &mut egui::Ui, view: &mut AppView, actions: &mut Vec<Action>)
                 ui.end_row();
 
                 widgets::field_label(ui, "Carpeta remota");
-                ui.add(
-                    egui::TextEdit::singleline(&mut profile.remote_dir)
-                        .desired_width(260.0),
-                );
+                ui.add(egui::TextEdit::singleline(&mut profile.remote_dir).desired_width(260.0));
                 ui.end_row();
 
                 widgets::field_label(ui, "Dominio publico");

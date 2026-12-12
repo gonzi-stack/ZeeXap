@@ -1,4 +1,4 @@
-use zeexap_core::commands::Event;
+use zeexap_core::commands::{ConsoleLevel, ConsoleLine, Event};
 use zeexap_core::phpmyadmin;
 use zeexap_core::platform;
 use zeexap_core::service::ServiceId;
@@ -85,6 +85,40 @@ impl Worker {
 
     pub(super) fn emit_settings(&mut self) {
         self.emit(Event::Settings(Box::new(self.settings.clone())));
+    }
+
+    pub(super) fn install_stack(&mut self) {
+        let root = zeexap_core::stack::target_root();
+        self.console_info(format!(
+            "Descargando Apache, PHP y MariaDB en {}",
+            root.display()
+        ));
+
+        let events = self.events.clone();
+        let mut progress = |message: &str| {
+            let entry = ConsoleLine::new(
+                ConsoleLevel::Info,
+                String::from("zeexap"),
+                message.to_string(),
+            );
+            let _ = events.send(Event::Console(entry));
+        };
+
+        match zeexap_core::stack::install(&root, &mut progress) {
+            Ok(installed) => {
+                self.settings.stack_root = Some(installed.root.clone());
+                let _ = self.settings.save(&self.paths.settings_file());
+                self.supervisor.apply_settings(self.settings.clone());
+                self.emit_settings();
+                self.emit_snapshot();
+                self.console_ok(format!(
+                    "Pila lista en {}. htdocs: {}",
+                    installed.root.display(),
+                    installed.htdocs.display()
+                ));
+            }
+            Err(error) => self.console_error(format!("No pude descargar la pila: {error}")),
+        }
     }
 
     fn prepare_phpmyadmin(&mut self) {

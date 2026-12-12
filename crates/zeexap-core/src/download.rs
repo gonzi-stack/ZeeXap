@@ -13,9 +13,8 @@ pub fn fetch_file(url: &str, destination: &Path) -> Result<()> {
 
     match fetch_with_curl(url, destination) {
         Ok(()) => Ok(()),
-        Err(curl_error) => fetch_with_powershell(url, destination).map_err(|fallback| {
-            ZeexapError::Network(format!("{curl_error} / {fallback}"))
-        }),
+        Err(curl_error) => fetch_with_powershell(url, destination)
+            .map_err(|fallback| ZeexapError::Network(format!("{curl_error} / {fallback}"))),
     }
 }
 

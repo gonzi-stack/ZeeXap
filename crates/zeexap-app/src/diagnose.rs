@@ -42,7 +42,10 @@ pub fn probe_connection(settings: &Settings, args: &[String]) -> i32 {
         }
     };
 
-    let host = args.first().cloned().unwrap_or_else(|| String::from("127.0.0.1"));
+    let host = args
+        .first()
+        .cloned()
+        .unwrap_or_else(|| String::from("127.0.0.1"));
     let port = args
         .get(1)
         .and_then(|value| value.parse::<u16>().ok())

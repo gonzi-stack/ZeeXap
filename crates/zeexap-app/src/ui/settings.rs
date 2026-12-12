@@ -73,7 +73,10 @@ fn agent_card(ui: &mut egui::Ui, view: &mut AppView) {
                 ui.ctx().copy_text(url.clone());
             }
 
-            widgets::muted(ui, "Se configura en tu agente como servidor MCP de tipo http.");
+            widgets::muted(
+                ui,
+                "Se configura en tu agente como servidor MCP de tipo http.",
+            );
         });
 
         ui.add_space(6.0);
@@ -177,6 +180,28 @@ fn stack_card(ui: &mut egui::Ui, view: &mut AppView, actions: &mut Vec<Action>) 
                 actions.push(Action::ReloadStack);
             }
         });
+
+        if view.snapshot.stack_valid {
+            return;
+        }
+
+        ui.add_space(10.0);
+        widgets::notice_box(
+            ui,
+            "No encontre Apache, PHP ni MariaDB en este equipo. zeexap puede descargarlos desde sus sitios oficiales y dejarlos listos en su propia carpeta.",
+            theme::WARN,
+        );
+
+        ui.add_space(6.0);
+        if widgets::accent_button(ui, "Descargar Apache, PHP y MariaDB").clicked() {
+            actions.push(Action::InstallStack);
+        }
+
+        ui.add_space(4.0);
+        widgets::muted(
+            ui,
+            "Se instala en una carpeta runtime junto a zeexap. Si ya tenias XAMPP, zeexap lo sigue respetando y no toca sus carpetas.",
+        );
     });
 }
 
@@ -206,7 +231,16 @@ fn ports_card(ui: &mut egui::Ui, view: &mut AppView) {
                         }
                         view.settings_dirty = true;
                     }
-                    widgets::muted(ui, &format!("actual {}", view.snapshot.status(id).map(|status| status.port).unwrap_or(port)));
+                    widgets::muted(
+                        ui,
+                        &format!(
+                            "actual {}",
+                            view.snapshot
+                                .status(id)
+                                .map(|status| status.port)
+                                .unwrap_or(port)
+                        ),
+                    );
                     ui.end_row();
                 }
             });
@@ -275,9 +309,13 @@ fn behavior_card(ui: &mut egui::Ui, view: &mut AppView, actions: &mut Vec<Action
 
         ui.add_space(12.0);
         ui.horizontal(|ui| {
-            let save = egui::Button::new(RichText::new("Guardar ajustes").color(egui::Color32::WHITE).strong())
-                .fill(theme::ACCENT)
-                .min_size(egui::vec2(160.0, 32.0));
+            let save = egui::Button::new(
+                RichText::new("Guardar ajustes")
+                    .color(egui::Color32::WHITE)
+                    .strong(),
+            )
+            .fill(theme::ACCENT)
+            .min_size(egui::vec2(160.0, 32.0));
 
             if ui.add(save).clicked() {
                 actions.push(Action::SaveSettings);
@@ -295,13 +333,14 @@ fn about_card(ui: &mut egui::Ui, view: &AppView) {
         ui.label(RichText::new("Acerca de zeexap").size(17.0).strong());
         widgets::key_value(ui, "Version", zeexap_core::APP_VERSION);
         widgets::key_value(ui, "Licencia", "ZAL-1.0 con atribucion obligatoria");
-        widgets::key_value(ui, "Proyecto original", "https://github.com/zeexap/zeexap");
+        widgets::key_value(ui, "Autor", "gonzi-stack, https://github.com/gonzi-stack");
+        widgets::key_value(ui, "Carpeta de datos", &view.data_dir.display().to_string());
         widgets::key_value(
             ui,
-            "Carpeta de datos",
+            "Carpeta de la pila",
             &match view.settings.stack_root.as_ref() {
                 Some(path) => path.display().to_string(),
-                None => String::from("sin definir"),
+                None => String::from("deteccion automatica"),
             },
         );
         ui.add_space(6.0);

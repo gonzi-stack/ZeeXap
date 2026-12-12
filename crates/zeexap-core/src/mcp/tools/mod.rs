@@ -50,7 +50,7 @@ pub fn definitions() -> Value {
         },
         {
             "name": "accion",
-            "description": "Ejecuta una accion de zeexap: respaldo, reparar, phpmyadmin, abrir_sitio, detectar_vps, conectar_vps, comparar, ejecutar_sql, limpiar_consulta, guardar_ajustes, guardar_perfil.",
+            "description": "Ejecuta una accion de zeexap: respaldo, reparar, phpmyadmin, abrir_sitio, detectar_vps, instalar_pila, conectar_vps, comparar, ejecutar_sql, limpiar_consulta, guardar_ajustes, guardar_perfil.",
             "inputSchema": {
                 "type": "object",
                 "properties": { "nombre": { "type": "string" } },

@@ -1,11 +1,6 @@
 use std::path::{Path, PathBuf};
 
-const CONFIG_CANDIDATES: [&str; 4] = [
-    "bin/my.ini",
-    "bin/my.cnf",
-    "my.ini",
-    "data/my.ini",
-];
+const CONFIG_CANDIDATES: [&str; 4] = ["bin/my.ini", "bin/my.cnf", "my.ini", "data/my.ini"];
 
 pub fn find_config(mysql_root: &Path) -> Option<PathBuf> {
     for relative in CONFIG_CANDIDATES {
@@ -139,7 +134,11 @@ pub fn parse_size(value: &str) -> Option<u64> {
         _ => (trimmed, 1),
     };
 
-    digits.trim().parse::<u64>().ok().map(|number| number * multiplier)
+    digits
+        .trim()
+        .parse::<u64>()
+        .ok()
+        .map(|number| number * multiplier)
 }
 
 fn clean_value(value: &str) -> Option<String> {
@@ -181,7 +180,10 @@ innodb_log_file_size=5M
     #[test]
     fn reads_absolute_datadir() {
         let datadir = parse_datadir(SAMPLE, &root()).expect("datadir");
-        assert_eq!(datadir, PathBuf::from("C:/xampp/mysql/data_tonitrus_20261211"));
+        assert_eq!(
+            datadir,
+            PathBuf::from("C:/xampp/mysql/data_tonitrus_20261211")
+        );
     }
 
     #[test]

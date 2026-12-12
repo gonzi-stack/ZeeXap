@@ -1,0 +1,39 @@
+{
+  "name": "zeexap-tooling",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Herramientas de desarrollo de zeexap: ganchos de git, formato y lint",
+  "license": "SEE LICENSE IN LICENSE",
+  "author": "gonzi-stack",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/gonzi-stack/ZeeXap.git"
+  },
+  "scripts": {
+    "prepare": "husky",
+    "format": "cargo fmt --all && cargo fmt --manifest-path crates/zeexap-setup/Cargo.toml",
+    "format:check": "node .husky/check-fmt.mjs",
+    "lint": "eslint .",
+    "lint:rust": "cargo clippy --workspace --all-targets -- -D warnings",
+    "test": "cargo test --workspace",
+    "build": "cargo build --release --workspace"
+  },
+  "lint-staged": {
+    "*.rs": [
+      "node .husky/check-fmt.mjs"
+    ],
+    "*.{js,cjs}": [
+      "eslint --max-warnings=0"
+    ]
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^19.6.1",
+    "@commitlint/config-conventional": "^19.6.0",
+    "eslint": "^9.18.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^15.3.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

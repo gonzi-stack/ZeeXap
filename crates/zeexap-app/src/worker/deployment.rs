@@ -102,10 +102,7 @@ impl Worker {
 
         match deploy::files::list_remote(&profile, &remote_dir) {
             Ok(entries) => {
-                self.console_ok(format!(
-                    "{} entradas en {remote_dir}",
-                    entries.len()
-                ));
+                self.console_ok(format!("{} entradas en {remote_dir}", entries.len()));
                 self.emit(Event::ServerFiles(Box::new(RemoteListing {
                     dir: remote_dir,
                     entries,
@@ -139,12 +136,13 @@ impl Worker {
             Ok(report) => {
                 self.console_ok(format!("Diferencias: {}", report.summary()));
 
-                for change in report.changes.iter().filter(|change| change.kind != ChangeKind::Igual).take(20) {
-                    self.console_info(format!(
-                        "{} {}",
-                        change.kind.marker(),
-                        change.path
-                    ));
+                for change in report
+                    .changes
+                    .iter()
+                    .filter(|change| change.kind != ChangeKind::Igual)
+                    .take(20)
+                {
+                    self.console_info(format!("{} {}", change.kind.marker(), change.path));
                 }
 
                 self.emit(Event::ServerCompare(Box::new(report)));

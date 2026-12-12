@@ -8,7 +8,11 @@ use crate::ui::widgets;
 
 pub fn draw(ui: &mut egui::Ui, view: &mut AppView, actions: &mut Vec<Action>) {
     widgets::card(ui, |ui| {
-        ui.label(RichText::new("Diagnostico y reparacion").size(17.0).strong());
+        ui.label(
+            RichText::new("Diagnostico y reparacion")
+                .size(17.0)
+                .strong(),
+        );
         widgets::muted(
             ui,
             "Verifica binarios, configuraciones, carpetas, puertos, tablas MyISAM/Aria y corrupcion en los registros.",

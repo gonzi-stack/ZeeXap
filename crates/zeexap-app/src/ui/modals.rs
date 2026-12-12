@@ -34,7 +34,9 @@ pub fn confirm(ui: &mut egui::Ui, confirm: &Confirm, actions: &mut Vec<Action>) 
 
         ui.horizontal(|ui| {
             let accept = egui::Button::new(
-                RichText::new(description.accept).color(egui::Color32::WHITE).strong(),
+                RichText::new(description.accept)
+                    .color(egui::Color32::WHITE)
+                    .strong(),
             )
             .fill(match description.danger {
                 true => theme::DANGER,

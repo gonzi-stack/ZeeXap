@@ -72,9 +72,9 @@ pub fn upload(profile: &Profile, local: &Path, remote: &str, recursive: bool) ->
 pub fn test(profile: &Profile) -> Result<String> {
     let output = run(profile, "echo zeexap-ok && uname -srm")?;
     if !output.status.success() {
-        return Err(ZeexapError::Network(hint(
-            &String::from_utf8_lossy(&output.stderr),
-        )));
+        return Err(ZeexapError::Network(hint(&String::from_utf8_lossy(
+            &output.stderr,
+        ))));
     }
 
     Ok(String::from_utf8_lossy(&output.stdout).trim().to_string())

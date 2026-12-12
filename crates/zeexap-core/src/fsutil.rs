@@ -11,7 +11,12 @@ pub fn ensure_dir(path: &Path) -> Result<()> {
 pub fn atomic_write(path: &Path, contents: &str) -> Result<()> {
     let parent = match path.parent() {
         Some(parent) => parent,
-        None => return Err(ZeexapError::invalid(format!("ruta sin carpeta padre: {}", path.display()))),
+        None => {
+            return Err(ZeexapError::invalid(format!(
+                "ruta sin carpeta padre: {}",
+                path.display()
+            )))
+        }
     };
 
     ensure_dir(parent)?;
@@ -24,8 +29,10 @@ pub fn atomic_write(path: &Path, contents: &str) -> Result<()> {
 
 pub fn write_file(path: &Path, bytes: &[u8]) -> Result<()> {
     let mut file = fs::File::create(path).map_err(|error| ZeexapError::io_at(path, error))?;
-    file.write_all(bytes).map_err(|error| ZeexapError::io_at(path, error))?;
-    file.sync_all().map_err(|error| ZeexapError::io_at(path, error))
+    file.write_all(bytes)
+        .map_err(|error| ZeexapError::io_at(path, error))?;
+    file.sync_all()
+        .map_err(|error| ZeexapError::io_at(path, error))
 }
 
 pub fn replace_file(source: &Path, target: &Path) -> Result<()> {

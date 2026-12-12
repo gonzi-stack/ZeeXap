@@ -6,8 +6,8 @@ pub mod status;
 use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
 
-use crate::error::{Result, ZeexapError};
 use crate::config::ServicePorts;
+use crate::error::{Result, ZeexapError};
 use crate::layout::{AppPaths, StackLayout};
 use crate::platform;
 use crate::ports;

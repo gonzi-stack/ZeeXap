@@ -65,7 +65,10 @@ pub fn run(
             profile.engine.binary()
         ),
     )?;
-    progress(&format!("{} disponible en el servidor", profile.engine.label()));
+    progress(&format!(
+        "{} disponible en el servidor",
+        profile.engine.label()
+    ));
 
     let password = remote_password(profile, &options.database_password)?;
     progress("Escribiendo la configuracion del servidor");
@@ -82,7 +85,10 @@ pub fn run(
     progress("Levantando los contenedores (puede tardar unos minutos)");
     ssh::run_checked(
         profile,
-        &format!("cd {remote} && {}", compose::compose_command(profile, "up -d --build")),
+        &format!(
+            "cd {remote} && {}",
+            compose::compose_command(profile, "up -d --build")
+        ),
     )?;
 
     progress("Esperando a la base de datos");
@@ -97,7 +103,13 @@ pub fn run(
     }
 
     progress("Reiniciando el sitio publicado");
-    let _ = ssh::run(profile, &format!("cd {remote} && {}", compose::compose_command(profile, "restart web")));
+    let _ = ssh::run(
+        profile,
+        &format!(
+            "cd {remote} && {}",
+            compose::compose_command(profile, "restart web")
+        ),
+    );
 
     let _ = crate::fsutil::remove_if_exists(&bundle.directory);
 
@@ -293,9 +305,7 @@ fn create_databases(profile: &Profile, databases: &[String]) -> Result<()> {
     let remote = &profile.remote_dir;
     let mut sql = String::new();
     for database in databases {
-        sql.push_str(&format!(
-            "CREATE DATABASE IF NOT EXISTS `{database}`; "
-        ));
+        sql.push_str(&format!("CREATE DATABASE IF NOT EXISTS `{database}`; "));
     }
 
     let command = format!(

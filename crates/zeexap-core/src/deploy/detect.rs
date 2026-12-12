@@ -279,7 +279,9 @@ mod tests {
 
     fn fixed(token: &str) -> Option<String> {
         match token.starts_with("_ProfileDir_") {
-            true => Some(String::from("C:/Users/tester/Downloads/ssh-key-2026-06-11.key")),
+            true => Some(String::from(
+                "C:/Users/tester/Downloads/ssh-key-2026-06-11.key",
+            )),
             false => None,
         }
     }

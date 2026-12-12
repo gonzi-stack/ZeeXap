@@ -129,7 +129,9 @@ impl Settings {
         self.auto_backup_interval_minutes = self
             .auto_backup_interval_minutes
             .clamp(MIN_BACKUP_INTERVAL, MAX_BACKUP_INTERVAL);
-        self.auto_backup_keep = self.auto_backup_keep.clamp(MIN_BACKUP_KEEP, MAX_BACKUP_KEEP);
+        self.auto_backup_keep = self
+            .auto_backup_keep
+            .clamp(MIN_BACKUP_KEEP, MAX_BACKUP_KEEP);
         self.autostart.sort();
         self.autostart.dedup();
     }
@@ -190,10 +192,12 @@ mod tests {
 
     #[test]
     fn normalize_repairs_invalid_values() {
-        let mut settings = Settings::default();
-        settings.http_port = 80;
-        settings.auto_backup_keep = 0;
-        settings.auto_backup_interval_minutes = 1;
+        let mut settings = Settings {
+            http_port: 80,
+            auto_backup_keep: 0,
+            auto_backup_interval_minutes: 1,
+            ..Settings::default()
+        };
         settings.normalize();
 
         assert_eq!(settings.http_port, DEFAULT_HTTP_PORT);

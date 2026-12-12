@@ -25,13 +25,19 @@ Version actual: 0.1.0 (Windows; la base es multiplataforma y compila para Linux)
 - Supervisión con reinicio automatico tras caidas, con limite de intentos y registro de errores.
 - Sin dependencias de framework web: una sola interfaz nativa, sin Electron ni servidores locales adicionales.
 
+## Instalacion
+
+Descarga `zeexap-0.1.0-setup.exe` desde la pagina de releases y ejecutalo. Se instala por usuario en `%LOCALAPPDATA%\Programs\zeexap`, crea los accesos directos y aparece en Agregar o quitar programas.
+
+zeexap no esta atado a XAMPP: si no encuentra una pila de servidores, la descarga el mismo desde los sitios oficiales de Apache, PHP y MariaDB y la deja en una carpeta `runtime` junto al programa. Si ya tenias XAMPP u otra pila, la respeta tal cual, la usa y no modifica sus archivos.
+
 ## Requisitos
 
 - Windows 10 o superior, arquitectura x64.
 - Rust estable (probado con 1.100) para compilar.
-- Una pila de servidores con `apache`, `mysql` o `mariadb` y `php` en disco. zeexap detecta automaticamente `C:\xampp`, `D:\xampp`, `%ProgramFiles%\xampp` o una carpeta `runtime` junto al ejecutable; tambien puedes indicarla en Ajustes.
+- Una pila de servidores con `apache`, `mysql` o `mariadb` y `php` en disco, o dejar que zeexap la descargue desde Ajustes. Detecta automaticamente `C:\xampp`, `D:\xampp`, `%ProgramFiles%\xampp` o una carpeta `runtime` junto al ejecutable; tambien puedes indicarla a mano.
 
-zeexap no distribuye binarios de terceros. Reutiliza los que ya tengas instalados y genera su propia configuracion en su carpeta de datos, sin modificar los archivos originales de la pila.
+zeexap no distribuye binarios de terceros dentro del proyecto. Reutiliza los que ya tengas instalados, o los descarga en el momento de instalar, y genera su propia configuracion en su carpeta de datos, sin modificar los archivos originales de la pila.
 
 ## Compilacion
 
@@ -112,6 +118,16 @@ crates/zeexap-app
 
 Cada archivo se mantiene por debajo de 500 lineas, sin comentarios, sin emojis y con retorno temprano en lugar de anidamiento.
 
+## Contribuir
+
+Las reglas de trabajo, el flujo de ramas y commits, el tamano maximo de cada PR, la estructura del proyecto y el uso del servidor MCP para agentes de IA estan en [AGENTS.md](AGENTS.md). Leelo antes de abrir un pull request.
+
+Los ganchos de git (formato, mensaje de commit y pruebas) se instalan con:
+
+```powershell
+npm install
+```
+
 ## Datos de la aplicacion
 
 - Configuracion generada: `%APPDATA%\zeexap\conf`
@@ -134,4 +150,4 @@ Se eligieron puertos altos para convivir con una instalacion de XAMPP en 80 y 33
 
 ## Licencia
 
-Zeexap Attribution License 1.0 (ZAL-1.0): uso, modificacion y distribucion libres, con la condicion de mantener el credito al proyecto original https://github.com/zeexap/zeexap. Consulta el archivo LICENSE.
+Zeexap Attribution License 1.0 (ZAL-1.0): uso, modificacion y distribucion libres, con la condicion de mantener el credito al proyecto original https://github.com/gonzi-stack/ZeeXap. Consulta el archivo LICENSE.

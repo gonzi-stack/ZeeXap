@@ -55,6 +55,7 @@ pub(super) fn accion(bridge: &Bridge, args: &Value) -> Result<String, String> {
         "phpmyadmin" => Some(Command::OpenPhpMyAdmin),
         "abrir_sitio" => Some(Command::OpenSite),
         "detectar_vps" => Some(Command::DetectServers),
+        "instalar_pila" => Some(Command::InstallStack),
         "conectar_vps" => Some(Command::InspectServer(Box::new(profile_from(state)))),
         "comparar" => Some(Command::CompareServer(state.deploy.browse_dir.clone())),
         "ejecutar_sql" => Some(Command::RunSql(Box::new(SqlRequest {
@@ -147,7 +148,10 @@ mod tests {
 
     fn bridge() -> (Bridge, std::sync::mpsc::Receiver<WorkerMessage>) {
         let (sender, receiver) = channel();
-        (super::super::super::state::bridge(sender, "0.1.0"), receiver)
+        (
+            super::super::super::state::bridge(sender, "0.1.0"),
+            receiver,
+        )
     }
 
     #[test]

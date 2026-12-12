@@ -122,7 +122,9 @@ pub fn check_tables(report: &mut RepairReport, supervisor: &Supervisor, stack: &
         report.push(
             "Verificacion de tablas en linea",
             RepairStatus::Warning,
-            String::from("el motor esta detenido, inicia el servicio y repite para verificar en linea"),
+            String::from(
+                "el motor esta detenido, inicia el servicio y repite para verificar en linea",
+            ),
         );
         return;
     }

@@ -38,8 +38,8 @@ pub(super) fn comparar(bridge: &Bridge, data_dir: &Path, args: &Value) -> Result
 
     let (remote, local) = {
         let shared = lock(bridge);
-        let remote = arg_str(args, "carpeta")
-            .unwrap_or_else(|| shared.state.deploy.browse_dir.clone());
+        let remote =
+            arg_str(args, "carpeta").unwrap_or_else(|| shared.state.deploy.browse_dir.clone());
         let local = shared
             .state
             .htdocs
@@ -48,8 +48,8 @@ pub(super) fn comparar(bridge: &Bridge, data_dir: &Path, args: &Value) -> Result
         (remote, local)
     };
 
-    let report = files::compare(&profile, Path::new(&local), &remote)
-        .map_err(|error| error.to_string())?;
+    let report =
+        files::compare(&profile, Path::new(&local), &remote).map_err(|error| error.to_string())?;
 
     let changes = report
         .changes
@@ -107,7 +107,9 @@ fn load_profile(bridge: &Bridge, data_dir: &Path) -> Result<Profile, String> {
     let profile = profile_from(&shared.state);
 
     if !profile.is_ready() {
-        return Err(String::from("todavia no hay un VPS configurado en Despliegue"));
+        return Err(String::from(
+            "todavia no hay un VPS configurado en Despliegue",
+        ));
     }
 
     Ok(profile)

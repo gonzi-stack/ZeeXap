@@ -50,7 +50,9 @@ fn add_entry(
     let entries = match std::fs::read_dir(source) {
         Ok(entries) => entries,
         Err(error) => {
-            stats.skipped.push(format!("{} ({error})", source.display()));
+            stats
+                .skipped
+                .push(format!("{} ({error})", source.display()));
             return Ok(());
         }
     };
@@ -73,7 +75,9 @@ fn add_file(
     let data = match std::fs::read(source) {
         Ok(data) => data,
         Err(error) => {
-            stats.skipped.push(format!("{} ({error})", source.display()));
+            stats
+                .skipped
+                .push(format!("{} ({error})", source.display()));
             return Ok(());
         }
     };
@@ -131,8 +135,8 @@ pub fn extract(zip_path: &Path, target: &Path, flatten_root: bool) -> Result<usi
             fsutil::ensure_dir(parent)?;
         }
 
-        let mut output = File::create(&destination)
-            .map_err(|error| ZeexapError::io_at(&destination, error))?;
+        let mut output =
+            File::create(&destination).map_err(|error| ZeexapError::io_at(&destination, error))?;
 
         std::io::copy(&mut entry, &mut output)
             .map_err(|error| ZeexapError::io_at(&destination, error))?;
@@ -168,8 +172,8 @@ pub fn extract_named(zip_path: &Path, name: &str, destination: &Path) -> Result<
         fsutil::ensure_dir(parent)?;
     }
 
-    let mut output = File::create(destination)
-        .map_err(|error| ZeexapError::io_at(destination, error))?;
+    let mut output =
+        File::create(destination).map_err(|error| ZeexapError::io_at(destination, error))?;
 
     std::io::copy(&mut entry, &mut output)
         .map_err(|error| ZeexapError::io_at(destination, error))?;
@@ -177,7 +181,8 @@ pub fn extract_named(zip_path: &Path, name: &str, destination: &Path) -> Result<
     Ok(())
 }
 
-pub fn read_manifest<T: DeserializeOwned>(zip_path: &Path, name: &str) -> Result<T> {    let file = File::open(zip_path).map_err(|error| ZeexapError::io_at(zip_path, error))?;
+pub fn read_manifest<T: DeserializeOwned>(zip_path: &Path, name: &str) -> Result<T> {
+    let file = File::open(zip_path).map_err(|error| ZeexapError::io_at(zip_path, error))?;
     let mut archive =
         ZipArchive::new(file).map_err(|error| ZeexapError::Archive(error.to_string()))?;
 
@@ -205,8 +210,8 @@ mod tests {
         let _ = fsutil::atomic_write(&source.join("sub/archivo.txt"), "contenido");
 
         let zip_path = root.join("paquete.zip");
-        let stats = compress(&zip_path, &[(source.clone(), String::from("source"))])
-            .expect("compresion");
+        let stats =
+            compress(&zip_path, &[(source.clone(), String::from("source"))]).expect("compresion");
         assert_eq!(stats.files, 1);
 
         let target = root.join("destino");

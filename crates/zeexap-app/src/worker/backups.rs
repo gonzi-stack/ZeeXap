@@ -56,7 +56,11 @@ impl Worker {
             .clone()
             .and_then(|value| schedule::parse_timestamp(&value));
 
-        if !schedule::is_due(last, self.settings.auto_backup_interval_minutes, schedule::now()) {
+        if !schedule::is_due(
+            last,
+            self.settings.auto_backup_interval_minutes,
+            schedule::now(),
+        ) {
             return;
         }
 

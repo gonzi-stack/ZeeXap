@@ -1,7 +1,7 @@
 Zeexap Attribution License 1.0 (ZAL-1.0)
 
 Copyright (c) 2026 Zeexap Contributors
-Original project: https://github.com/zeexap/zeexap
+Original project: https://github.com/gonzi-stack/ZeeXap
 
 This license is based on the MIT License and adds one mandatory condition:
 attribution to the original project must be preserved and displayed.
@@ -23,7 +23,7 @@ attribution to the original project must be preserved and displayed.
    a. keep the name of the original project, "zeexap", visible in the
       application, and
    b. include a clear reference to the original repository
-      https://github.com/zeexap/zeexap in the documentation, "about" screen,
+      https://github.com/gonzi-stack/ZeeXap in the documentation, "about" screen,
       package metadata, or any comparable location that is visible to the end
       user, and
    c. state clearly, in the same place, that the work is derived from the

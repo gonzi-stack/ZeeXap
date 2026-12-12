@@ -85,7 +85,11 @@ pub fn run(supervisor: &mut Supervisor) -> RepairReport {
     let stack = match supervisor.require_stack() {
         Ok(stack) => stack,
         Err(error) => {
-            report.push("Deteccion de la pila", RepairStatus::Failed, error.to_string());
+            report.push(
+                "Deteccion de la pila",
+                RepairStatus::Failed,
+                error.to_string(),
+            );
             return report;
         }
     };

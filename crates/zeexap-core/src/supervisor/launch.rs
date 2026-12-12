@@ -76,10 +76,7 @@ pub fn build_spec(
     match id {
         ServiceId::Apache => Ok(SpawnSpec {
             exe: stack.apache_exe.clone(),
-            args: vec![
-                String::from("-f"),
-                configs.httpd_conf.display().to_string(),
-            ],
+            args: vec![String::from("-f"), configs.httpd_conf.display().to_string()],
             workdir: stack.apache_root.clone(),
             log_file,
         }),
@@ -107,7 +104,10 @@ pub fn build_spec(
                     String::from("-b"),
                     format!("127.0.0.1:{port}"),
                 ],
-                workdir: exe.parent().map(Path::to_path_buf).unwrap_or_else(|| stack.root.clone()),
+                workdir: exe
+                    .parent()
+                    .map(Path::to_path_buf)
+                    .unwrap_or_else(|| stack.root.clone()),
                 log_file,
             })
         }
@@ -117,12 +117,9 @@ pub fn build_spec(
             Vec::new(),
             log_file,
         ),
-        ServiceId::Mercury => auxiliary_spec(
-            stack.mercury_exe.as_ref(),
-            "Mercury",
-            Vec::new(),
-            log_file,
-        ),
+        ServiceId::Mercury => {
+            auxiliary_spec(stack.mercury_exe.as_ref(), "Mercury", Vec::new(), log_file)
+        }
         ServiceId::Tomcat => tomcat_spec(stack, log_file),
     }
 }

@@ -129,8 +129,10 @@ pub struct McpShared {
 pub type Bridge = std::sync::Arc<std::sync::Mutex<McpShared>>;
 
 pub fn bridge(commands: Sender<WorkerMessage>, version: &str) -> Bridge {
-    let mut state = AgentState::default();
-    state.app_version = version.to_string();
+    let state = AgentState {
+        app_version: version.to_string(),
+        ..AgentState::default()
+    };
 
     std::sync::Arc::new(std::sync::Mutex::new(McpShared {
         state,

@@ -175,7 +175,10 @@ impl Supervisor {
         let http_port = self.effective_port(ServiceId::Apache);
         let apache_running = self.is_running(ServiceId::Apache);
         let mysql_running = self.is_running(ServiceId::Mysql);
-        let phpmyadmin_dir = self.stack.as_ref().and_then(|stack| stack.phpmyadmin.clone());
+        let phpmyadmin_dir = self
+            .stack
+            .as_ref()
+            .and_then(|stack| stack.phpmyadmin.clone());
 
         SupervisorSnapshot {
             services,
@@ -184,7 +187,10 @@ impl Supervisor {
             phpmyadmin_url: apache_running
                 .then(|| format!("http://127.0.0.1:{http_port}/phpmyadmin/")),
             site_url: apache_running.then(|| format!("http://127.0.0.1:{http_port}/")),
-            stack_root: self.stack.as_ref().map(|stack| stack.root.display().to_string()),
+            stack_root: self
+                .stack
+                .as_ref()
+                .map(|stack| stack.root.display().to_string()),
             stack_valid: self.stack.is_some(),
             htdocs: self
                 .stack
@@ -257,7 +263,11 @@ impl Supervisor {
         match id {
             ServiceId::Apache => stack.apache_exe.is_file(),
             ServiceId::Mysql => stack.mysql_exe.is_file(),
-            ServiceId::Php => stack.php_exe.as_ref().map(|exe| exe.is_file()).unwrap_or(false),
+            ServiceId::Php => stack
+                .php_exe
+                .as_ref()
+                .map(|exe| exe.is_file())
+                .unwrap_or(false),
             ServiceId::FileZilla => exists(&stack.filezilla_exe),
             ServiceId::Mercury => exists(&stack.mercury_exe),
             ServiceId::Tomcat => exists(&stack.tomcat_exe),
@@ -290,7 +300,10 @@ mod tests {
 
     #[test]
     fn falls_back_to_port_when_only_noise() {
-        let log = lines(&["Minidump written to file", "KERNEL32.DLL!BaseThreadInitThunk()"]);
+        let log = lines(&[
+            "Minidump written to file",
+            "KERNEL32.DLL!BaseThreadInitThunk()",
+        ]);
         assert_eq!(
             failure_reason_from_logs(&log, 3307),
             "no respondio en el puerto 3307"

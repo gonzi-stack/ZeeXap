@@ -97,13 +97,7 @@ impl Profile {
             self.web_port = 80;
         }
 
-        if self.keep_backups < 1 {
-            self.keep_backups = 1;
-        }
-
-        if self.keep_backups > 20 {
-            self.keep_backups = 20;
-        }
+        self.keep_backups = self.keep_backups.clamp(1, 20);
 
         let mut databases = self
             .databases
@@ -195,7 +189,10 @@ mod tests {
         };
         profile.normalize();
 
-        assert_eq!(profile.databases, vec![String::from("a"), String::from("b")]);
+        assert_eq!(
+            profile.databases,
+            vec![String::from("a"), String::from("b")]
+        );
     }
 
     #[test]

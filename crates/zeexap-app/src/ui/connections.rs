@@ -12,7 +12,11 @@ pub fn draw(ui: &mut egui::Ui, view: &mut AppView, actions: &mut Vec<Action>) {
 
 fn new_form(ui: &mut egui::Ui, view: &mut AppView, actions: &mut Vec<Action>) {
     widgets::card(ui, |ui| {
-        ui.label(RichText::new("Agregar una base de datos").size(17.0).strong());
+        ui.label(
+            RichText::new("Agregar una base de datos")
+                .size(17.0)
+                .strong(),
+        );
         widgets::muted(
             ui,
             "Completa los datos del servidor y pulsa Probar y guardar. zeexap verifica la conexion y la deja disponible en phpMyAdmin.",
@@ -87,7 +91,10 @@ fn list(ui: &mut egui::Ui, view: &mut AppView, actions: &mut Vec<Action>) {
         ui.horizontal(|ui| {
             ui.vertical(|ui| {
                 ui.label(RichText::new("Conexiones disponibles").size(17.0).strong());
-                widgets::muted(ui, "Las locales se detectan solas; las demas las agregas tu.");
+                widgets::muted(
+                    ui,
+                    "Las locales se detectan solas; las demas las agregas tu.",
+                );
             });
 
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {

@@ -51,9 +51,7 @@ impl Tab {
     pub fn from_slug(name: &str) -> Option<Self> {
         let normalized = name.trim().to_lowercase();
 
-        Self::NAV
-            .into_iter()
-            .find(|tab| tab.slug() == normalized)
+        Self::NAV.into_iter().find(|tab| tab.slug() == normalized)
     }
 
     pub fn label(self) -> &'static str {
@@ -121,6 +119,7 @@ pub enum Action {
     RunDeploy,
     PickSshKey,
     DetectServers,
+    InstallStack,
     UseDetectedServer(usize),
     ApplyDetectedServer(usize),
     InspectServer,
@@ -183,6 +182,7 @@ pub struct AppView {
     pub server_files: Option<zeexap_core::commands::RemoteListing>,
     pub server_compare: Option<zeexap_core::deploy::files::CompareReport>,
     pub server_browse_dir: String,
+    pub data_dir: std::path::PathBuf,
     pub mcp_running: bool,
     pub mcp_error: Option<String>,
 }
@@ -221,6 +221,7 @@ impl AppView {
             server_files: None,
             server_compare: None,
             server_browse_dir: String::from("/var/www/html"),
+            data_dir: std::path::PathBuf::new(),
             mcp_running: false,
             mcp_error: None,
         }

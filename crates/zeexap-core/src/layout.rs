@@ -267,7 +267,10 @@ impl StackLayout {
 fn detection_candidates() -> Vec<PathBuf> {
     let mut candidates: Vec<PathBuf> = Vec::new();
 
-    if let Some(exe_dir) = env::current_exe().ok().and_then(|exe| exe.parent().map(Path::to_path_buf)) {
+    if let Some(exe_dir) = env::current_exe()
+        .ok()
+        .and_then(|exe| exe.parent().map(Path::to_path_buf))
+    {
         candidates.push(exe_dir.join("runtime"));
         candidates.push(exe_dir.join("stack"));
         candidates.push(exe_dir.join("xampp"));
@@ -417,7 +420,12 @@ fn first_existing_dir(root: &Path, relatives: &[&str]) -> Option<PathBuf> {
 }
 
 fn locate_phpmyadmin(root: &Path) -> Option<PathBuf> {
-    let direct = ["phpmyadmin", "phpMyAdmin", "apps/phpmyadmin", "htdocs/phpmyadmin"];
+    let direct = [
+        "phpmyadmin",
+        "phpMyAdmin",
+        "apps/phpmyadmin",
+        "htdocs/phpmyadmin",
+    ];
     if let Some(path) = first_existing_dir(root, &direct) {
         return Some(path);
     }

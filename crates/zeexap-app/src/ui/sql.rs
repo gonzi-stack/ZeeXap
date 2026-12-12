@@ -109,7 +109,10 @@ fn structure(ui: &mut egui::Ui, view: &mut AppView, actions: &mut Vec<Action>) {
         let schema = match view.sql_schema.as_ref() {
             Some(schema) => schema.clone(),
             None => {
-                widgets::muted(ui, "Sin estructura cargada: elige conexion y base de datos.");
+                widgets::muted(
+                    ui,
+                    "Sin estructura cargada: elige conexion y base de datos.",
+                );
                 return;
             }
         };
@@ -295,5 +298,3 @@ fn truncate(value: &str, limit: usize) -> String {
     let shortened: String = single_line.chars().take(limit).collect();
     format!("{shortened}...")
 }
-
-

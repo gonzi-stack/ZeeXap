@@ -10,7 +10,6 @@ pub fn draw(ui: &mut egui::Ui, view: &mut AppView, actions: &mut Vec<Action>) {
         service_row(ui, view, id, actions);
         ui.add_space(10.0);
     }
-
 }
 
 fn service_row(ui: &mut egui::Ui, view: &AppView, id: ServiceId, actions: &mut Vec<Action>) {
@@ -82,5 +81,3 @@ fn short(reason: &str) -> String {
     }
     text
 }
-
-

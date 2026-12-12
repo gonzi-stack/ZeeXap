@@ -1,0 +1,15 @@
+[package]
+name = "zeexap-setup"
+version = "0.1.0"
+edition = "2021"
+description = "Instalador de zeexap"
+license-file = "../../LICENSE"
+publish = false
+
+[profile.release]
+lto = true
+opt-level = "s"
+strip = true
+panic = "abort"
+
+[dependencies]

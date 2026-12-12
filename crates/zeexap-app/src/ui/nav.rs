@@ -62,7 +62,8 @@ fn phpmyadmin(ui: &mut egui::Ui, view: &AppView, actions: &mut Vec<Action>) {
     }
 
     if !view.snapshot.phpmyadmin_installed && ui.button("Instalar phpMyAdmin").clicked() {
-        actions.push(Action::RequestConfirm(crate::state::Confirm::InstallPhpMyAdmin));
+        actions.push(Action::RequestConfirm(
+            crate::state::Confirm::InstallPhpMyAdmin,
+        ));
     }
-
 }

@@ -62,10 +62,12 @@ impl ZeexapApp {
         };
 
         match zeexap_core::fsutil::atomic_write(&path, &result.to_csv()) {
-            Ok(()) => self.view.notify(zeexap_core::commands::Notice::success(format!(
-                "CSV guardado en {}",
-                path.display()
-            ))),
+            Ok(()) => self
+                .view
+                .notify(zeexap_core::commands::Notice::success(format!(
+                    "CSV guardado en {}",
+                    path.display()
+                ))),
             Err(error) => self
                 .view
                 .notify(zeexap_core::commands::Notice::error(error.to_string())),
@@ -74,12 +76,10 @@ impl ZeexapApp {
 
     pub(crate) fn apply_sql_result(&mut self, result: zeexap_core::sql::QueryResult) {
         if result.message.to_lowercase().contains("error") && result.columns.is_empty() {
-            self.view.notify(zeexap_core::commands::Notice::error(
-                result.message.clone(),
-            ));
+            self.view
+                .notify(zeexap_core::commands::Notice::error(result.message.clone()));
         }
 
         self.view.sql_result = Some(result);
     }
-
 }

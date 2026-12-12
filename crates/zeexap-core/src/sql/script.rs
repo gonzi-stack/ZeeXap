@@ -189,10 +189,7 @@ pub fn load_schema(
         .unwrap_or_default();
 
     Ok(SchemaInfo {
-        database: parsed["database"]
-            .as_str()
-            .unwrap_or(database)
-            .to_string(),
+        database: parsed["database"].as_str().unwrap_or(database).to_string(),
         tables,
     })
 }

@@ -60,8 +60,10 @@ mod tests {
 
     #[test]
     fn compose_appends_engine_binary() {
-        let mut profile = Profile::default();
-        profile.engine = super::super::Engine::Podman;
+        let profile = Profile {
+            engine: super::super::Engine::Podman,
+            ..Profile::default()
+        };
         assert!(compose_command(&profile, "up -d").starts_with("podman compose"));
     }
 }

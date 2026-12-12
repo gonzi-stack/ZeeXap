@@ -17,12 +17,11 @@ use eframe::egui::{self, RichText};
 
 use crate::state::{Action, AppView, Tab};
 
-
 pub fn draw(ui: &mut egui::Ui, view: &mut AppView, actions: &mut Vec<Action>) {
     nav::draw(ui, view, actions);
 
-    let frame = egui::Frame::central_panel(&ui.style())
-        .inner_margin(egui::Margin::symmetric(14, 12));
+    let frame =
+        egui::Frame::central_panel(ui.style()).inner_margin(egui::Margin::symmetric(14, 12));
 
     egui::CentralPanel::default().frame(frame).show(ui, |ui| {
         if view.tab != Tab::Dashboard {
@@ -69,17 +68,15 @@ fn body(ui: &mut egui::Ui, view: &mut AppView, actions: &mut Vec<Action>) {
 
     egui::ScrollArea::vertical()
         .auto_shrink([false, false])
-        .show(ui, |ui| {
-            match view.tab {
-                Tab::Dashboard => dashboard::draw(ui, view, actions),
-                Tab::Console => console::draw(ui, view, actions),
-                Tab::Logs => logs::draw(ui, view, actions),
-                Tab::Backups => backups::draw(ui, view, actions),
-                Tab::Repair => repair::draw(ui, view, actions),
-                Tab::Settings => settings::draw(ui, view, actions),
-                Tab::Connections => connections::draw(ui, view, actions),
-                Tab::Deploy => deploy::draw(ui, view, actions),
-                Tab::Sql => {}
-            }
+        .show(ui, |ui| match view.tab {
+            Tab::Dashboard => dashboard::draw(ui, view, actions),
+            Tab::Console => console::draw(ui, view, actions),
+            Tab::Logs => logs::draw(ui, view, actions),
+            Tab::Backups => backups::draw(ui, view, actions),
+            Tab::Repair => repair::draw(ui, view, actions),
+            Tab::Settings => settings::draw(ui, view, actions),
+            Tab::Connections => connections::draw(ui, view, actions),
+            Tab::Deploy => deploy::draw(ui, view, actions),
+            Tab::Sql => {}
         });
 }

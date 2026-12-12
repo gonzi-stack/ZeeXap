@@ -1,5 +1,6 @@
 [workspace]
 members = ["crates/zeexap-core", "crates/zeexap-app"]
+exclude = ["crates/zeexap-setup"]
 resolver = "2"
 
 [workspace.package]
@@ -7,7 +8,7 @@ version = "0.1.0"
 edition = "2021"
 rust-version = "1.82"
 license = "ZAL-1.0"
-repository = "https://github.com/zeexap/zeexap"
+repository = "https://github.com/gonzi-stack/ZeeXap"
 authors = ["Zeexap Contributors"]
 
 [workspace.dependencies]

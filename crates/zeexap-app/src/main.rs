@@ -29,7 +29,10 @@ fn window_size() -> [f32; 2] {
     let parsed_width = width.trim().parse::<f32>().unwrap_or(fallback[0]);
     let parsed_height = height.trim().parse::<f32>().unwrap_or(fallback[1]);
 
-    [parsed_width.clamp(680.0, 4000.0), parsed_height.clamp(480.0, 3000.0)]
+    [
+        parsed_width.clamp(680.0, 4000.0),
+        parsed_height.clamp(480.0, 3000.0),
+    ]
 }
 
 const TAB_ARGUMENTS: [(&str, state::Tab); 9] = [
@@ -78,20 +81,32 @@ fn main() -> eframe::Result<()> {
         std::process::exit(diagnose::run(&paths, &settings));
     }
 
-    if arguments.iter().any(|argument| argument == "--preparar-phpmyadmin") {
+    if arguments
+        .iter()
+        .any(|argument| argument == "--preparar-phpmyadmin")
+    {
         std::process::exit(diagnose::prepare_phpmyadmin(&paths, &settings));
     }
 
-    if let Some(position) = arguments.iter().position(|argument| argument == "--ejecutar-sql") {
+    if let Some(position) = arguments
+        .iter()
+        .position(|argument| argument == "--ejecutar-sql")
+    {
         let rest = arguments[position + 1..].to_vec();
         std::process::exit(diagnose::run_sql(&paths, &settings, &rest));
     }
 
-    if arguments.iter().any(|argument| argument == "--plan-despliegue") {
+    if arguments
+        .iter()
+        .any(|argument| argument == "--plan-despliegue")
+    {
         std::process::exit(diagnose::deploy_plan(&paths));
     }
 
-    if let Some(position) = arguments.iter().position(|argument| argument == "--probar-conexion") {
+    if let Some(position) = arguments
+        .iter()
+        .position(|argument| argument == "--probar-conexion")
+    {
         let rest = arguments[position + 1..].to_vec();
         std::process::exit(diagnose::probe_connection(&settings, &rest));
     }

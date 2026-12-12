@@ -104,10 +104,7 @@ pub fn list_remote(profile: &Profile, remote_dir: &str) -> Result<Vec<RemoteEntr
         )));
     }
 
-    let mut entries: Vec<RemoteEntry> = text
-        .lines()
-        .filter_map(parse_entry)
-        .collect();
+    let mut entries: Vec<RemoteEntry> = text.lines().filter_map(parse_entry).collect();
 
     entries.sort_by(|left, right| left.path.cmp(&right.path));
     Ok(entries)
@@ -371,7 +368,9 @@ mod tests {
 mod probe {
     #[test]
     fn real_compare_probe() {
-        let path = std::env::var("APPDATA").map(|dir| format!("{dir}\\zeexap\\deploy.json")).unwrap();
+        let path = std::env::var("APPDATA")
+            .map(|dir| format!("{dir}\\zeexap\\deploy.json"))
+            .unwrap();
         let text = std::fs::read_to_string(&path).unwrap();
         let profile: super::super::Profile = serde_json::from_str(&text).unwrap();
 
@@ -386,11 +385,22 @@ mod probe {
             Err(error) => println!("error remoto: {error}"),
         }
 
-        match super::compare(&profile, std::path::Path::new("C:/xampp/htdocs"), "/var/www/html") {
+        match super::compare(
+            &profile,
+            std::path::Path::new("C:/xampp/htdocs"),
+            "/var/www/html",
+        ) {
             Ok(report) => {
                 println!("resumen: {}", report.summary());
                 for change in report.changes.iter().take(12) {
-                    println!("  {} {} {:?} local={} remoto={}", change.kind.marker(), change.path, change.kind, change.local_size, change.remote_size);
+                    println!(
+                        "  {} {} {:?} local={} remoto={}",
+                        change.kind.marker(),
+                        change.path,
+                        change.kind,
+                        change.local_size,
+                        change.remote_size
+                    );
                 }
             }
             Err(error) => println!("error comparar: {error}"),
