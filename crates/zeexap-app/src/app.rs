@@ -219,6 +219,8 @@ impl ZeexapApp {
         self.view.sql_history.retain(|entry| entry != &sql);
         self.view.sql_history.insert(0, sql);
         self.view.sql_history.truncate(20);
+        self.view.sql_editor.collapsed = true;
+        self.view.sql_editor.hidden = true;
 
         self.bridge
             .send(Command::RunSql(Box::new(self.sql_request())));

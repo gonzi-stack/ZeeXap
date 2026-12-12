@@ -9,6 +9,8 @@ pub mod nav;
 pub mod repair;
 pub mod settings;
 pub mod sql;
+pub mod sql_complete;
+pub mod sql_editor;
 pub mod widgets;
 
 use eframe::egui::{self, RichText};

@@ -4,14 +4,13 @@ use zeexap_core::sql::QueryResult;
 
 use crate::state::{Action, AppView};
 use crate::theme;
-use crate::ui::widgets;
+use crate::ui::{sql_editor, widgets};
 
 pub const RESULT_LIMIT: usize = 500;
 
 const TOOLBAR_HEIGHT: f32 = 108.0;
 const STRUCTURE_HEIGHT: f32 = 124.0;
 const SECTION_GAP: f32 = 10.0;
-const MIN_EDITOR_HEIGHT: f32 = 132.0;
 const MIN_RESULTS_HEIGHT: f32 = 168.0;
 
 pub fn draw(ui: &mut egui::Ui, view: &mut AppView, actions: &mut Vec<Action>) {
@@ -19,13 +18,13 @@ pub fn draw(ui: &mut egui::Ui, view: &mut AppView, actions: &mut Vec<Action>) {
 
     let available = ui.available_height();
     let fixed = TOOLBAR_HEIGHT + STRUCTURE_HEIGHT + 3.0 * SECTION_GAP;
-    let flexible = (available - fixed).max(MIN_EDITOR_HEIGHT + MIN_RESULTS_HEIGHT);
-    let results_height = (flexible * 0.52).clamp(MIN_RESULTS_HEIGHT, 460.0);
-    let editor_height = (flexible - results_height).max(MIN_EDITOR_HEIGHT);
+    let budget = available - fixed - MIN_RESULTS_HEIGHT;
+    let editor_height = sql_editor::height(view, budget);
+    let results_height = (available - fixed - editor_height).max(MIN_RESULTS_HEIGHT);
 
     toolbar(ui, view, actions);
     ui.add_space(SECTION_GAP);
-    editor(ui, view, editor_height);
+    sql_editor::draw(ui, view, editor_height);
     ui.add_space(SECTION_GAP);
     structure(ui, view, actions);
     ui.add_space(SECTION_GAP);
@@ -89,34 +88,6 @@ fn toolbar(ui: &mut egui::Ui, view: &mut AppView, actions: &mut Vec<Action>) {
                 widgets::muted(ui, "Agrega una conexion en la seccion Conexiones.");
             }
         });
-    });
-}
-
-fn editor(ui: &mut egui::Ui, view: &mut AppView, height: f32) {
-    widgets::card_sized(ui, height, |ui| {
-        ui.horizontal(|ui| {
-            ui.label(RichText::new("Consulta").size(16.0).strong());
-            widgets::muted(ui, "Ctrl+Enter ejecuta");
-
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                widgets::muted(ui, &format!("{} caracteres", view.sql_text.chars().count()));
-            });
-        });
-
-        ui.add_space(6.0);
-
-        egui::ScrollArea::vertical()
-            .id_salt("zeexap-sql-editor")
-            .auto_shrink([false, false])
-            .show(ui, |ui| {
-                ui.add(
-                    egui::TextEdit::multiline(&mut view.sql_text)
-                        .code_editor()
-                        .desired_rows(12)
-                        .desired_width(f32::INFINITY)
-                        .hint_text("SELECT * FROM clientes LIMIT 20;"),
-                );
-            });
     });
 }
 

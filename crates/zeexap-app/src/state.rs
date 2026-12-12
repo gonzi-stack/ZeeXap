@@ -112,6 +112,17 @@ pub struct Toast {
     pub age_seconds: f64,
 }
 
+#[derive(Default)]
+pub struct SqlEditorState {
+    pub cursor: usize,
+    pub focused: bool,
+    pub selected: usize,
+    pub prefix: String,
+    pub hidden: bool,
+    pub collapsed: bool,
+    pub popup_open: bool,
+}
+
 pub struct AppView {
     pub snapshot: SupervisorSnapshot,
     pub backups: Vec<BackupInfo>,
@@ -137,6 +148,7 @@ pub struct AppView {
     pub sql_schema: Option<zeexap_core::sql::SchemaInfo>,
     pub sql_history: Vec<String>,
     pub sql_defaults_done: bool,
+    pub sql_editor: SqlEditorState,
 }
 
 impl AppView {
@@ -166,6 +178,7 @@ impl AppView {
             sql_schema: None,
             sql_history: Vec::new(),
             sql_defaults_done: false,
+            sql_editor: SqlEditorState::default(),
         }
     }
 
