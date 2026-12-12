@@ -17,6 +17,7 @@ pub enum Tab {
     Repair,
     Settings,
     Connections,
+    Deploy,
 }
 
 impl Tab {
@@ -31,6 +32,7 @@ impl Tab {
             Self::Repair => "Reparacion",
             Self::Settings => "Ajustes",
             Self::Connections => "Conexiones",
+            Self::Deploy => "Despliegue",
         }
     }
 
@@ -43,6 +45,7 @@ impl Tab {
             Self::Repair => "Buscar y corregir problemas",
             Self::Settings => "Rutas, puertos y comportamiento",
             Self::Connections => "Bases de datos locales y remotas",
+            Self::Deploy => "Sube tu proyecto a un servidor con Docker o Podman",
         }
     }
 }
@@ -78,6 +81,10 @@ pub enum Action {
     RemoveConnection(String),
     OpenConnection(String),
     RefreshConnections,
+    SaveDeployProfile(Box<zeexap_core::deploy::Profile>),
+    TestDeploy,
+    RunDeploy,
+    PickSshKey,
     RequestConfirm(Confirm),
     CancelConfirm,
     ConfirmAccept,
@@ -103,6 +110,9 @@ pub struct AppView {
     pub console: Vec<ConsoleLine>,
     pub connections: Vec<zeexap_core::connections::Connection>,
     pub connection_draft: zeexap_core::connections::Connection,
+    pub deploy_profile: zeexap_core::deploy::Profile,
+    pub deploy_password: String,
+    pub deploy_simulate: bool,
 }
 
 impl AppView {
@@ -121,6 +131,9 @@ impl AppView {
             console: Vec::new(),
             connections: Vec::new(),
             connection_draft: zeexap_core::connections::Connection::default(),
+            deploy_profile: zeexap_core::deploy::Profile::default(),
+            deploy_password: String::new(),
+            deploy_simulate: false,
         }
     }
 

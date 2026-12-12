@@ -2,6 +2,7 @@ use std::path::PathBuf;
 
 use crate::backup::BackupInfo;
 use crate::connections::Connection;
+use crate::deploy::Profile;
 use crate::repair::RepairReport;
 use crate::service::{ServiceId, SupervisorSnapshot};
 use crate::settings::Settings;
@@ -21,6 +22,9 @@ pub enum Command {
     RemoveConnection(String),
     OpenConnection(String),
     RefreshConnections,
+    SaveDeployProfile(Box<Profile>),
+    TestDeploy(Box<DeployRequest>),
+    Deploy(Box<DeployRequest>),
     OpenPhpMyAdmin,
     InstallPhpMyAdmin,
     OpenSite,
@@ -109,12 +113,20 @@ pub enum Event {
     Snapshot(Box<SupervisorSnapshot>),
     Backups(Vec<BackupInfo>),
     Connections(Vec<Connection>),
+    DeployProfile(Box<Profile>),
     Repair(Box<RepairReport>),
     Settings(Box<Settings>),
     Notice(Notice),
     Console(ConsoleLine),
     Busy(Option<String>),
     Finished,
+}
+
+#[derive(Clone, Debug)]
+pub struct DeployRequest {
+    pub profile: Profile,
+    pub database_password: String,
+    pub simulate: bool,
 }
 
 #[derive(Clone, Debug)]

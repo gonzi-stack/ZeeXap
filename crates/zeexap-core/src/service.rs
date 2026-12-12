@@ -174,6 +174,7 @@ pub struct SupervisorSnapshot {
     pub stack_valid: bool,
     pub mysql_data_dir: Option<String>,
     pub mysql_config_file: Option<String>,
+    pub local_databases: Vec<String>,
 }
 
 impl SupervisorSnapshot {

@@ -2,6 +2,7 @@ pub mod backups;
 pub mod connections;
 pub mod console;
 pub mod dashboard;
+pub mod deploy;
 pub mod logs;
 pub mod modals;
 pub mod nav;
@@ -66,6 +67,7 @@ fn body(ui: &mut egui::Ui, view: &mut AppView, actions: &mut Vec<Action>) {
                 Tab::Repair => repair::draw(ui, view, actions),
                 Tab::Settings => settings::draw(ui, view, actions),
                 Tab::Connections => connections::draw(ui, view, actions),
+                Tab::Deploy => deploy::draw(ui, view, actions),
             }
         });
 }

@@ -254,6 +254,15 @@ pub fn restore(supervisor: &mut Supervisor, backup: &Path) -> Result<()> {
     Ok(())
 }
 
+pub fn dump_databases(
+    stack: &StackLayout,
+    my_ini: &Path,
+    target: &Path,
+    databases: &[String],
+) -> Result<()> {
+    dump::dump_databases(stack, my_ini, target, databases)
+}
+
 pub fn delete(backup: &Path) -> Result<()> {
     fsutil::remove_if_exists(backup)
 }

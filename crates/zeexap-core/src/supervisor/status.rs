@@ -195,6 +195,11 @@ impl Supervisor {
                 .as_ref()
                 .and_then(|stack| stack.mysql_config.as_ref())
                 .map(|config| config.display().to_string()),
+            local_databases: self
+                .stack
+                .as_ref()
+                .map(|stack| crate::schemas::user_databases(&stack.mysql_data))
+                .unwrap_or_default(),
         }
     }
 

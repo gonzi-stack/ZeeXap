@@ -3,6 +3,7 @@ pub mod backup;
 pub mod commands;
 pub mod config;
 pub mod connections;
+pub mod deploy;
 pub mod download;
 pub mod error;
 pub mod fsutil;

@@ -70,6 +70,18 @@ pub fn probe_connection(settings: &Settings, args: &[String]) -> i32 {
     }
 }
 
+pub fn deploy_plan(paths: &AppPaths) -> i32 {
+    let profile = zeexap_core::deploy::load(&zeexap_core::deploy::store_path(&paths.data()));
+
+    if !profile.is_ready() {
+        println!("el perfil de despliegue no tiene host o usuario");
+        return 1;
+    }
+
+    println!("{}", zeexap_core::deploy::run::plan(&profile));
+    0
+}
+
 pub fn run(paths: &AppPaths, settings: &Settings) -> i32 {
     let report = build_report(paths, settings);
     println!("{report}");

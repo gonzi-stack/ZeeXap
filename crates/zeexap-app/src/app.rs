@@ -69,6 +69,7 @@ impl ZeexapApp {
             Event::Notice(notice) => self.view.notify(notice),
             Event::Console(line) => self.view.push_console(line),
             Event::Connections(connections) => self.view.connections = connections,
+            Event::DeployProfile(profile) => self.view.deploy_profile = *profile,
             Event::Busy(busy) => self.view.busy = busy,
             Event::Finished => {
                 if self.exit_requested {
@@ -121,6 +122,12 @@ impl ZeexapApp {
             Action::RemoveConnection(id) => self.bridge.send(Command::RemoveConnection(id)),
             Action::OpenConnection(id) => self.bridge.send(Command::OpenConnection(id)),
             Action::RefreshConnections => self.bridge.send(Command::RefreshConnections),
+            Action::SaveDeployProfile(profile) => {
+                self.bridge.send(Command::SaveDeployProfile(profile));
+            }
+            Action::TestDeploy => self.bridge.send(Command::TestDeploy(Box::new(self.deploy_request()))),
+            Action::RunDeploy => self.bridge.send(Command::Deploy(Box::new(self.deploy_request()))),
+            Action::PickSshKey => self.pick_ssh_key(),
             Action::OpenLogFile(path) => {
                 if let Err(error) = platform::open_target(&path.display().to_string()) {
                     self.view
@@ -135,6 +142,24 @@ impl ZeexapApp {
                     self.view.notify(zeexap_core::commands::Notice::error(error.to_string()));
                 }
             }
+        }
+    }
+
+    fn deploy_request(&self) -> zeexap_core::commands::DeployRequest {
+        zeexap_core::commands::DeployRequest {
+            profile: self.view.deploy_profile.clone(),
+            database_password: self.view.deploy_password.clone(),
+            simulate: self.view.deploy_simulate,
+        }
+    }
+
+    fn pick_ssh_key(&mut self) {
+        let picked = rfd::FileDialog::new()
+            .set_title("Selecciona tu llave privada")
+            .pick_file();
+
+        if let Some(path) = picked {
+            self.view.deploy_profile.key_path = path.display().to_string();
         }
     }
 

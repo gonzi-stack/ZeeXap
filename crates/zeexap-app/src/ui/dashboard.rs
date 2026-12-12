@@ -101,6 +101,10 @@ fn more_options(ui: &mut egui::Ui, actions: &mut Vec<Action>) {
             actions.push(Action::SwitchTab(Tab::Connections));
         }
 
+        if widgets::secondary_button(ui, "Despliegue").clicked() {
+            actions.push(Action::SwitchTab(Tab::Deploy));
+        }
+
         if widgets::secondary_button(ui, "Ajustes").clicked() {
             actions.push(Action::SwitchTab(Tab::Settings));
         }

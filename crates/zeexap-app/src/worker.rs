@@ -7,8 +7,9 @@ use std::time::Duration;
 use eframe::egui::Context;
 use zeexap_core::backup;
 use zeexap_core::connections::{self, Connection, ConnectionStore};
+use zeexap_core::deploy::{self, Profile};
 use zeexap_core::commands::{
-    Command, ConsoleLevel, ConsoleLine, Event, Notice, NoticeLevel, WorkerMessage,
+    Command, ConsoleLevel, ConsoleLine, DeployRequest, Event, Notice, NoticeLevel, WorkerMessage,
 };
 use zeexap_core::layout::AppPaths;
 use zeexap_core::logging::AppLog;
@@ -36,6 +37,8 @@ struct Worker {
     tails: BTreeMap<PathBuf, u64>,
     connections: ConnectionStore,
     connections_path: PathBuf,
+    deploy_profile: Profile,
+    deploy_path: PathBuf,
 }
 
 const MAX_LINES_PER_TICK: usize = 40;
@@ -68,6 +71,7 @@ pub fn run(
     ctx: Context,
 ) {
     let connections_path = connections::store_path(&paths.data());
+    let deploy_path = deploy::store_path(&paths.data());
     let mut worker = Worker {
         supervisor: Supervisor::new(paths.clone(), settings.clone()),
         settings,
@@ -77,6 +81,8 @@ pub fn run(
         tails: BTreeMap::new(),
         connections: ConnectionStore::default(),
         connections_path,
+        deploy_profile: deploy::load(&deploy_path),
+        deploy_path,
     };
 
     worker.load_connections();
@@ -84,6 +90,7 @@ pub fn run(
     worker.emit_settings();
     worker.emit_backups();
     worker.emit_connections();
+    worker.emit_deploy_profile();
     worker.emit_snapshot();
     worker.start_autostart();
 
@@ -216,6 +223,83 @@ impl Worker {
         self.emit(Event::Connections(connections));
     }
 
+    fn save_deploy_profile(&mut self, profile: Profile) {
+        self.deploy_profile = profile;
+        self.deploy_profile.normalize();
+
+        match deploy::save(&self.deploy_path, &self.deploy_profile) {
+            Ok(()) => self.console_ok("Perfil de despliegue guardado"),
+            Err(error) => self.console_error(format!("No pude guardar el perfil: {error}")),
+        }
+
+        self.emit_deploy_profile();
+    }
+
+    fn test_deploy(&mut self, request: DeployRequest) {
+        let mut profile = request.profile;
+        profile.normalize();
+
+        self.console_info(format!(
+            "Probando {}@{}:{}",
+            profile.user, profile.host, profile.ssh_port
+        ));
+
+        match deploy::ssh::test(&profile) {
+            Ok(hello) => self.console_ok(format!("Conexion SSH correcta: {hello}")),
+            Err(error) => self.console_error(error.to_string()),
+        }
+    }
+
+    fn deploy(&mut self, request: DeployRequest) {
+        let stack = match self.supervisor.stack() {
+            Some(stack) => stack.clone(),
+            None => {
+                self.console_error("No hay instalacion detectada");
+                return;
+            }
+        };
+
+        if let Err(error) = self.supervisor.ensure_configs() {
+            self.console_error(format!("No pude preparar la configuracion: {error}"));
+            return;
+        }
+
+        let my_ini = self.paths.conf_dir().join("my.ini");
+        let options = deploy::run::Options {
+            profile: request.profile,
+            database_password: request.database_password,
+            simulate: request.simulate,
+        };
+
+        let events = self.events.clone();
+        let mut progress = |message: &str| {
+            let entry = ConsoleLine::new(
+                ConsoleLevel::Info,
+                String::from("despliegue"),
+                message.to_string(),
+            );
+            let _ = events.send(Event::Console(entry));
+        };
+
+        match deploy::run::run(&stack, &my_ini, &options, &mut progress) {
+            Ok(summary) if summary.simulated => {
+                self.console_info(format!("Simulacion: se publicaria en {}", summary.url));
+            }
+            Ok(summary) => {
+                if let Some(backup) = summary.backup.clone() {
+                    self.console_info(format!("Respaldo previo en el servidor: {backup}"));
+                }
+                self.console_ok(format!("Despliegue completado en {}", summary.url));
+            }
+            Err(error) => self.console_error(format!("El despliegue fallo: {error}")),
+        }
+    }
+
+    fn emit_deploy_profile(&mut self) {
+        let profile = self.deploy_profile.clone();
+        self.emit(Event::DeployProfile(Box::new(profile)));
+    }
+
     fn announce_start(&mut self) {        self.seed_tails();
         self.console_info(format!("zeexap {} iniciado", zeexap_core::APP_VERSION));
 
@@ -304,6 +388,20 @@ impl Worker {
                 self.load_connections();
                 self.emit_connections();
                 Control::Continue
+            }
+            Command::SaveDeployProfile(profile) => {
+                self.save_deploy_profile(*profile);
+                Control::Continue
+            }
+            Command::TestDeploy(request) => {
+                self.with_busy(String::from("Probando el servidor"), |worker| {
+                    worker.test_deploy(*request);
+                })
+            }
+            Command::Deploy(request) => {
+                self.with_busy(String::from("Desplegando"), |worker| {
+                    worker.deploy(*request);
+                })
             }
             Command::OpenPhpMyAdmin => {
                 self.open_phpmyadmin();

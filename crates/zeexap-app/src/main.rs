@@ -39,6 +39,12 @@ pub fn startup_tab() -> state::Tab {
         if value.contains("registros") {
             return state::Tab::Logs;
         }
+        if value.contains("despliegue") {
+            return state::Tab::Deploy;
+        }
+        if value.contains("conexiones") {
+            return state::Tab::Connections;
+        }
     }
 
     state::Tab::Dashboard
@@ -65,6 +71,10 @@ fn main() -> eframe::Result<()> {
 
     if arguments.iter().any(|argument| argument == "--preparar-phpmyadmin") {
         std::process::exit(diagnose::prepare_phpmyadmin(&paths, &settings));
+    }
+
+    if arguments.iter().any(|argument| argument == "--plan-despliegue") {
+        std::process::exit(diagnose::deploy_plan(&paths));
     }
 
     if let Some(position) = arguments.iter().position(|argument| argument == "--probar-conexion") {
