@@ -87,20 +87,6 @@ pub fn pill(ui: &mut egui::Ui, text: &str, color: Color32) {
     });
 }
 
-pub fn state_pill(ui: &mut egui::Ui, state: &ServiceState) {
-    pill(ui, &friendly_state(state), theme::status_color(state));
-}
-
-fn friendly_state(state: &ServiceState) -> String {
-    match state {
-        ServiceState::Running => String::from("Funcionando"),
-        ServiceState::Starting => String::from("Arrancando"),
-        ServiceState::Stopping => String::from("Deteniendo"),
-        ServiceState::Stopped => String::from("Detenido"),
-        ServiceState::Failed(_) => String::from("Con problemas"),
-    }
-}
-
 pub fn muted(ui: &mut egui::Ui, text: &str) -> Response {
     ui.label(RichText::new(text).color(theme::MUTED).size(12.5))
 }
@@ -135,13 +121,17 @@ pub fn primary_button(ui: &mut egui::Ui, text: &str) -> Response {
             .strong(),
     )
     .fill(theme::ACCENT)
+    .corner_radius(5)
     .min_size(Vec2::new(120.0, 36.0));
 
     ui.add(button)
 }
 
 pub fn secondary_button(ui: &mut egui::Ui, text: &str) -> Response {
-    ui.add_sized([116.0, 36.0], egui::Button::new(RichText::new(text).size(14.0)))
+    ui.add_sized(
+        [116.0, 36.0],
+        egui::Button::new(RichText::new(text).size(14.0)).corner_radius(5),
+    )
 }
 
 pub fn accent_button(ui: &mut egui::Ui, text: &str) -> Response {
@@ -152,6 +142,7 @@ pub fn accent_button(ui: &mut egui::Ui, text: &str) -> Response {
             .strong(),
     )
     .fill(theme::ACCENT)
+    .corner_radius(5)
     .min_size(Vec2::new(150.0, 34.0));
 
     ui.add(button)

@@ -1,6 +1,5 @@
 use eframe::egui::{self, Color32, CornerRadius, Stroke, ThemePreference, Vec2};
 use zeexap_core::commands::NoticeLevel;
-use zeexap_core::service::ServiceState;
 use zeexap_core::settings::ThemeChoice;
 
 pub const ACCENT: Color32 = Color32::from_rgb(0x3B, 0x82, 0xF6);
@@ -74,15 +73,6 @@ pub fn card_frame(ui: &egui::Ui) -> egui::Frame {
         .stroke(Stroke::new(1.0, border))
         .corner_radius(CornerRadius::same(10))
         .inner_margin(egui::Margin::symmetric(14, 12))
-}
-
-pub fn status_color(state: &ServiceState) -> Color32 {
-    match state {
-        ServiceState::Running => OK,
-        ServiceState::Starting | ServiceState::Stopping => WARN,
-        ServiceState::Stopped => MUTED,
-        ServiceState::Failed(_) => DANGER,
-    }
 }
 
 pub fn notice_color(level: NoticeLevel) -> Color32 {

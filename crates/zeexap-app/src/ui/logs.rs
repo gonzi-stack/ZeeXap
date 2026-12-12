@@ -2,7 +2,6 @@ use eframe::egui::{self, RichText};
 use zeexap_core::service::ServiceId;
 
 use crate::state::{Action, AppView};
-use crate::theme;
 use crate::ui::widgets;
 
 fn friendly(id: ServiceId) -> &'static str {
@@ -34,11 +33,7 @@ pub fn draw(ui: &mut egui::Ui, view: &mut AppView, actions: &mut Vec<Action>) {
         };
 
         widgets::card(ui, |ui| {
-            ui.horizontal(|ui| {
-                widgets::status_dot(ui, theme::status_color(&status.state));
-                ui.label(RichText::new(friendly(id)).size(16.0).strong());
-                widgets::state_pill(ui, &status.state);
-            });
+            ui.label(RichText::new(friendly(id)).size(16.0).strong());
 
             if status.log_tail.is_empty() {
                 ui.add_space(6.0);

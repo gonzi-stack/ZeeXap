@@ -25,10 +25,8 @@ fn service_row(ui: &mut egui::Ui, view: &AppView, id: ServiceId, actions: &mut V
 
     widgets::service_card(ui, &status.state, |ui| {
         ui.horizontal_wrapped(|ui| {
-            widgets::status_dot(ui, theme::status_color(&status.state));
             ui.label(RichText::new(id.label()).size(19.0).strong());
-            widgets::state_pill(ui, &status.state);
-            widgets::muted(ui, &connection(id, &status));
+            widgets::muted(ui, &format!("puerto {}", status.port));
         });
 
         if let ServiceState::Failed(reason) = &status.state {
@@ -68,22 +66,14 @@ fn service_row(ui: &mut egui::Ui, view: &AppView, id: ServiceId, actions: &mut V
                 return;
             }
 
-            if ui.button("Abrir sitio").clicked() {
+            if ui
+                .add(egui::Button::new("Abrir sitio").corner_radius(5))
+                .clicked()
+            {
                 actions.push(Action::OpenSite);
             }
         });
     });
-}
-
-fn connection(id: ServiceId, status: &zeexap_core::service::ServiceStatus) -> String {
-    if !status.state.is_active() {
-        return String::from("detenido");
-    }
-
-    match id {
-        ServiceId::Apache => format!("http://127.0.0.1:{}", status.port),
-        _ => format!("puerto {}", status.port),
-    }
 }
 
 fn short(reason: &str) -> String {
