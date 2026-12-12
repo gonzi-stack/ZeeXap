@@ -79,7 +79,12 @@ crates/
       worker/               hilos: servicios, respaldos, servidores, despliegue, sql, shell
       ui/                   pantallas: panel, consola, sql, registros, respaldos, etc.
       theme.rs, state.rs, diagnose.rs
+  zeexap-setup/             instalador por usuario (crate aparte, fuera del workspace)
+.husky/                     ganchos de git: formato, mensaje de commit y pruebas
+AGENTS.md                   esta guia
 ```
+
+El instalador es un crate aparte porque embebe el binario ya compilado: se genera despues de `cargo build --release`, con `cargo build --release --manifest-path crates/zeexap-setup/Cargo.toml`. Los ganchos necesitan Rust instalado; si `cargo` no esta en el PATH, el control de formato se saltea con un aviso.
 
 Reglas de arquitectura:
 
