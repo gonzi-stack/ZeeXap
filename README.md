@@ -4,6 +4,36 @@ Panel de control para desarrollo local escrito en Rust. Reemplaza el panel clasi
 
 Version actual: 0.1.0 (Windows; la base es multiplataforma y compila para Linux).
 
+## Capturas
+
+**Panel**: cada servicio con su estado, su puerto y sus propios botones.
+
+![Panel](docs/screenshots/panel.png)
+
+**Consola**: la salida de los servicios en vivo, con niveles y colores.
+
+![Consola](docs/screenshots/consola.png)
+
+**Editor SQL**: consulta, estructura de tablas para insertar con un clic y resultados.
+
+![Editor SQL](docs/screenshots/editor-sql.png)
+
+**Autocompletado**: palabras clave, tablas y columnas; Tab completa.
+
+![Autocompletado](docs/screenshots/autocompletado.png)
+
+**Respaldos**: creacion manual o automatica, retencion y restauracion.
+
+![Respaldos](docs/screenshots/respaldos.png)
+
+**Despliegue**: elige el servidor, mira que hay y compara archivos antes de subir.
+
+![Despliegue](docs/screenshots/despliegue.png)
+
+**Agentes de IA (MCP)**: se activa en Ajustes con un token y una URL.
+
+![Ajustes](docs/screenshots/ajustes.png)
+
 ## Caracteristicas
 
 - Arranque y parada de Apache, MariaDB/MySQL y PHP desde una sola ventana.
