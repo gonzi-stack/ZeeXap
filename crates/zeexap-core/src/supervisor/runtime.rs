@@ -6,7 +6,10 @@ use crate::service::{ServiceId, ServiceState};
 use crate::PORT_SEARCH_SPAN;
 
 use super::status::failure_reason_from_logs;
-use super::{ServiceSlot, Supervisor, MAX_AUTO_RESTARTS, PORT_MISSING_GRACE, STARTUP_GRACE};
+use super::{
+    ServiceSlot, Supervisor, HEALTH_PROBE_INTERVAL, MAX_AUTO_RESTARTS, PORT_MISSING_GRACE,
+    STARTUP_GRACE,
+};
 
 impl Supervisor {
     pub(crate) fn resolve_port(&self, id: ServiceId) -> Result<u16> {
@@ -64,6 +67,24 @@ impl Supervisor {
     }
 
     pub(crate) fn tick_running(&mut self, id: ServiceId, port: u16, external: bool) {
+        if !external && self.process_exited(id) {
+            self.fail_running(id, port);
+            return;
+        }
+
+        let probe_due = self
+            .slots
+            .get(&id)
+            .and_then(|slot| slot.last_port_check)
+            .map(|when| when.elapsed() >= HEALTH_PROBE_INTERVAL)
+            .unwrap_or(true);
+
+        if !probe_due {
+            return;
+        }
+
+        self.slot_mut(id).last_port_check = Some(Instant::now());
+
         if ports::is_listening(port) {
             let slot = self.slot_mut(id);
             slot.port_missing_since = None;
@@ -77,8 +98,6 @@ impl Supervisor {
             return;
         }
 
-        let exited = self.process_exited(id);
-
         let missing_since = match self.slots.get(&id).and_then(|slot| slot.port_missing_since) {
             Some(since) => since,
             None => {
@@ -88,10 +107,14 @@ impl Supervisor {
             }
         };
 
-        if !exited && missing_since.elapsed() < PORT_MISSING_GRACE {
+        if missing_since.elapsed() < PORT_MISSING_GRACE {
             return;
         }
 
+        self.fail_running(id, port);
+    }
+
+    fn fail_running(&mut self, id: ServiceId, port: u16) {
         let reason = self.failure_reason(id, port);
         self.discard_process(id, port);
         self.handle_crash(id, reason);
@@ -160,6 +183,7 @@ impl Supervisor {
         slot.started_at = Some(Instant::now());
         slot.starting_since = None;
         slot.port_missing_since = None;
+        slot.last_port_check = Some(Instant::now());
         slot.auto_restarts = 0;
         slot.last_error = None;
     }

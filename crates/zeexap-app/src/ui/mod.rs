@@ -19,7 +19,10 @@ use crate::state::{Action, AppView, Tab};
 pub fn draw(ui: &mut egui::Ui, view: &mut AppView, actions: &mut Vec<Action>) {
     nav::draw(ui, view, actions);
 
-    egui::CentralPanel::default().show(ui, |ui| {
+    let frame = egui::Frame::central_panel(&ui.style())
+        .inner_margin(egui::Margin::symmetric(14, 0));
+
+    egui::CentralPanel::default().frame(frame).show(ui, |ui| {
         if view.tab != Tab::Dashboard {
             header(ui, view, actions);
         }
@@ -57,6 +60,11 @@ fn header(ui: &mut egui::Ui, view: &AppView, actions: &mut Vec<Action>) {
 }
 
 fn body(ui: &mut egui::Ui, view: &mut AppView, actions: &mut Vec<Action>) {
+    if view.tab == Tab::Sql {
+        sql::draw(ui, view, actions);
+        return;
+    }
+
     egui::ScrollArea::vertical()
         .auto_shrink([false, false])
         .show(ui, |ui| {
@@ -69,7 +77,7 @@ fn body(ui: &mut egui::Ui, view: &mut AppView, actions: &mut Vec<Action>) {
                 Tab::Settings => settings::draw(ui, view, actions),
                 Tab::Connections => connections::draw(ui, view, actions),
                 Tab::Deploy => deploy::draw(ui, view, actions),
-                Tab::Sql => sql::draw(ui, view, actions),
+                Tab::Sql => {}
             }
         });
 }

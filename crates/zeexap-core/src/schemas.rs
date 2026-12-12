@@ -2,8 +2,14 @@ use std::path::Path;
 
 pub const SYSTEM: [&str; 4] = ["mysql", "performance_schema", "information_schema", "sys"];
 
+pub const INTERNAL: [&str; 1] = ["phpmyadmin"];
+
 pub fn is_system(name: &str) -> bool {
     SYSTEM.contains(&name)
+}
+
+pub fn is_internal(name: &str) -> bool {
+    INTERNAL.contains(&name)
 }
 
 pub fn user_databases(data_dir: &Path) -> Vec<String> {
@@ -17,6 +23,7 @@ pub fn user_databases(data_dir: &Path) -> Vec<String> {
         .filter(|entry| entry.path().is_dir())
         .map(|entry| entry.file_name().to_string_lossy().to_string())
         .filter(|name| !is_system(name))
+        .filter(|name| !is_internal(name))
         .filter(|name| !name.starts_with('#'))
         .collect();
 
@@ -40,6 +47,7 @@ mod tests {
         let root = std::env::temp_dir().join("zeexap-schemas-test");
         let _ = std::fs::remove_dir_all(&root);
         let _ = std::fs::create_dir_all(root.join("mysql"));
+        let _ = std::fs::create_dir_all(root.join("phpmyadmin"));
         let _ = std::fs::create_dir_all(root.join("mi_proyecto"));
         let _ = std::fs::write(root.join("ibdata1"), "x");
 

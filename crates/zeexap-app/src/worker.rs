@@ -60,11 +60,15 @@ fn effective_password(connection: &Connection, provided: &str) -> String {
 fn runtime_level(line: &str) -> ConsoleLevel {
     let lower = line.to_lowercase();
 
+    if lower.contains("[warning]") || lower.contains("[note]") || lower.contains("aviso") {
+        return ConsoleLevel::Warning;
+    }
+
     if lower.contains("error") || lower.contains("fatal") || lower.contains("failed") {
         return ConsoleLevel::Error;
     }
 
-    if lower.contains("warn") || lower.contains("aviso") {
+    if lower.contains("warn") {
         return ConsoleLevel::Warning;
     }
 
@@ -377,7 +381,8 @@ impl Worker {
         }
     }
 
-    fn announce_start(&mut self) {        self.seed_tails();
+    fn announce_start(&mut self) {
+        self.seed_tails();
         self.console_info(format!("zeexap {} iniciado", zeexap_core::APP_VERSION));
 
         let stack = match self.supervisor.stack() {

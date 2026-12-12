@@ -21,6 +21,7 @@ use status::preferred_mysql_port;
 
 const STARTUP_GRACE: Duration = Duration::from_secs(60);
 const PORT_MISSING_GRACE: Duration = Duration::from_secs(10);
+const HEALTH_PROBE_INTERVAL: Duration = Duration::from_secs(15);
 const STOP_TIMEOUT: Duration = Duration::from_secs(20);
 const MAX_AUTO_RESTARTS: u32 = 3;
 
@@ -33,6 +34,7 @@ pub(crate) struct ServiceSlot {
     started_at: Option<Instant>,
     starting_since: Option<Instant>,
     port_missing_since: Option<Instant>,
+    last_port_check: Option<Instant>,
     restarts: u32,
     auto_restarts: u32,
     last_error: Option<String>,
@@ -49,6 +51,7 @@ impl ServiceSlot {
             started_at: None,
             starting_since: None,
             port_missing_since: None,
+            last_port_check: None,
             restarts: 0,
             auto_restarts: 0,
             last_error: None,

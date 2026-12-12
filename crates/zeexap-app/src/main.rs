@@ -30,23 +30,27 @@ fn window_size() -> [f32; 2] {
     [parsed_width.clamp(680.0, 4000.0), parsed_height.clamp(480.0, 3000.0)]
 }
 
+const TAB_ARGUMENTS: [(&str, state::Tab); 9] = [
+    ("consola", state::Tab::Console),
+    ("registros", state::Tab::Logs),
+    ("sql", state::Tab::Sql),
+    ("respaldos", state::Tab::Backups),
+    ("reparacion", state::Tab::Repair),
+    ("conexiones", state::Tab::Connections),
+    ("despliegue", state::Tab::Deploy),
+    ("ajustes", state::Tab::Settings),
+    ("panel", state::Tab::Dashboard),
+];
+
 pub fn startup_tab() -> state::Tab {
-    for argument in std::env::args().skip(1) {
-        let value = argument.to_lowercase();
-        if value.contains("consola") {
-            return state::Tab::Console;
-        }
-        if value.contains("registros") {
-            return state::Tab::Logs;
-        }
-        if value.contains("despliegue") {
-            return state::Tab::Deploy;
-        }
-        if value.contains("conexiones") {
-            return state::Tab::Connections;
-        }
-        if value.contains("sql") {
-            return state::Tab::Sql;
+    let arguments: Vec<String> = std::env::args()
+        .skip(1)
+        .map(|argument| argument.to_lowercase())
+        .collect();
+
+    for (needle, tab) in TAB_ARGUMENTS {
+        if arguments.iter().any(|value| value.contains(needle)) {
+            return tab;
         }
     }
 

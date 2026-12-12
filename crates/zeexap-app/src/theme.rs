@@ -34,6 +34,8 @@ pub fn apply(ctx: &egui::Context, choice: ThemeChoice) {
         style.visuals.selection.stroke = Stroke::new(1.0, Color32::WHITE);
         style.visuals.hyperlink_color = ACCENT;
         style.visuals.interact_cursor = Some(egui::CursorIcon::PointingHand);
+        style.spacing.scroll = egui::style::ScrollStyle::solid();
+        style.spacing.scroll.bar_width = 10.0;
 
         let dark = style.visuals.dark_mode;
         if dark {

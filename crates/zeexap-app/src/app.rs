@@ -68,7 +68,7 @@ impl ZeexapApp {
             Event::Settings(settings) => self.apply_settings_event(*settings),
             Event::Notice(notice) => self.view.notify(notice),
             Event::Console(line) => self.view.push_console(line),
-            Event::Connections(connections) => self.view.connections = connections,
+            Event::Connections(connections) => self.apply_connections(connections),
             Event::DeployProfile(profile) => self.view.deploy_profile = *profile,
             Event::SqlResult(result) => self.apply_sql_result(*result),
             Event::SqlSchema(schema) => self.view.sql_schema = Some(*schema),
@@ -80,6 +80,49 @@ impl ZeexapApp {
                 }
             }
         }
+
+        self.ensure_sql_defaults();
+    }
+
+    fn ensure_sql_defaults(&mut self) {
+        if self.view.sql_defaults_done {
+            return;
+        }
+
+        if self.view.sql_connection_id.is_none() {
+            self.view.sql_connection_id = self
+                .view
+                .connections
+                .first()
+                .map(|connection| connection.id.clone());
+        }
+
+        if self.view.sql_database.is_empty() {
+            if let Some(name) = self.default_sql_database() {
+                self.view.sql_database = name;
+            }
+        }
+
+        if self.view.sql_connection_id.is_none() || self.view.sql_database.is_empty() {
+            return;
+        }
+
+        self.view.sql_defaults_done = true;
+        self.refresh_sql_schema();
+    }
+
+    fn apply_connections(&mut self, connections: Vec<zeexap_core::connections::Connection>) {
+        self.view.connections = connections;
+    }
+
+    fn default_sql_database(&self) -> Option<String> {
+        let databases = &self.view.snapshot.local_databases;
+
+        databases
+            .iter()
+            .find(|name| !name.eq_ignore_ascii_case("test"))
+            .or_else(|| databases.first())
+            .cloned()
     }
 
     fn apply_settings_event(&mut self, settings: Settings) {

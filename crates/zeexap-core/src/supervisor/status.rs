@@ -244,7 +244,8 @@ impl Supervisor {
             .unwrap_or(false)
     }
 
-    pub(crate) fn service_installed(&self, id: ServiceId) -> bool {        let stack = match self.stack.as_ref() {
+    pub(crate) fn service_installed(&self, id: ServiceId) -> bool {
+        let stack = match self.stack.as_ref() {
             Some(stack) => stack,
             None => return false,
         };

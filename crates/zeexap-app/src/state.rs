@@ -136,6 +136,7 @@ pub struct AppView {
     pub sql_result: Option<zeexap_core::sql::QueryResult>,
     pub sql_schema: Option<zeexap_core::sql::SchemaInfo>,
     pub sql_history: Vec<String>,
+    pub sql_defaults_done: bool,
 }
 
 impl AppView {
@@ -164,6 +165,7 @@ impl AppView {
             sql_result: None,
             sql_schema: None,
             sql_history: Vec::new(),
+            sql_defaults_done: false,
         }
     }
 

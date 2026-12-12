@@ -3,15 +3,36 @@ use zeexap_core::service::ServiceState;
 
 use crate::theme;
 
-const CARD_SIDE_MARGIN: f32 = 40.0;
-const SERVICE_SIDE_MARGIN: f32 = 48.0;
-
 pub fn card<R>(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui) -> R) -> egui::InnerResponse<R> {
     theme::card_frame(ui).show(ui, |ui| {
-        let width = (ui.available_width() - CARD_SIDE_MARGIN).max(160.0);
+        let width = ui.available_width().max(200.0);
         ui.set_min_width(width);
+        ui.set_max_width(width);
         add(ui)
     })
+}
+
+pub fn card_sized<R>(ui: &mut egui::Ui, height: f32, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
+    let width = ui.available_width().max(240.0);
+    let (rect, _) = ui.allocate_exact_size(Vec2::new(width, height), Sense::hover());
+    let (fill, border) = theme::card_colors(ui);
+
+    ui.painter().rect(
+        rect,
+        egui::CornerRadius::same(10),
+        fill,
+        egui::Stroke::new(1.0, border),
+        egui::StrokeKind::Inside,
+    );
+
+    let inner = rect.shrink2(Vec2::new(16.0, 12.0));
+    let mut child = ui.new_child(
+        egui::UiBuilder::new()
+            .max_rect(inner)
+            .layout(egui::Layout::top_down(egui::Align::Min)),
+    );
+    child.set_clip_rect(inner);
+    add(&mut child)
 }
 
 pub fn service_card<R>(
@@ -32,8 +53,9 @@ pub fn service_card<R>(
         .inner_margin(egui::Margin::symmetric(18, 12));
 
     let response = shape.show(ui, |ui| {
-        let width = (ui.available_width() - SERVICE_SIDE_MARGIN).max(160.0);
+        let width = ui.available_width().max(200.0);
         ui.set_min_width(width);
+        ui.set_max_width(width);
         add(ui)
     });
 
