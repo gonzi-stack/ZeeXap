@@ -16,6 +16,7 @@ pub enum Tab {
     Backups,
     Repair,
     Settings,
+    Connections,
 }
 
 impl Tab {
@@ -29,6 +30,7 @@ impl Tab {
             Self::Backups => "Respaldos",
             Self::Repair => "Reparacion",
             Self::Settings => "Ajustes",
+            Self::Connections => "Conexiones",
         }
     }
 
@@ -40,6 +42,7 @@ impl Tab {
             Self::Backups => "Copias de seguridad y restauracion",
             Self::Repair => "Buscar y corregir problemas",
             Self::Settings => "Rutas, puertos y comportamiento",
+            Self::Connections => "Bases de datos locales y remotas",
         }
     }
 }
@@ -71,6 +74,10 @@ pub enum Action {
     Refresh,
     ClearConsole,
     OpenLogFile(PathBuf),
+    AddConnection(Box<zeexap_core::connections::Connection>),
+    RemoveConnection(String),
+    OpenConnection(String),
+    RefreshConnections,
     RequestConfirm(Confirm),
     CancelConfirm,
     ConfirmAccept,
@@ -94,6 +101,8 @@ pub struct AppView {
     pub confirm: Option<Confirm>,
     pub tab: Tab,
     pub console: Vec<ConsoleLine>,
+    pub connections: Vec<zeexap_core::connections::Connection>,
+    pub connection_draft: zeexap_core::connections::Connection,
 }
 
 impl AppView {
@@ -110,6 +119,8 @@ impl AppView {
             confirm: None,
             tab: Tab::Dashboard,
             console: Vec::new(),
+            connections: Vec::new(),
+            connection_draft: zeexap_core::connections::Connection::default(),
         }
     }
 

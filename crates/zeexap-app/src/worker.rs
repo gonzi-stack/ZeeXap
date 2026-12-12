@@ -6,6 +6,7 @@ use std::time::Duration;
 
 use eframe::egui::Context;
 use zeexap_core::backup;
+use zeexap_core::connections::{self, Connection, ConnectionStore};
 use zeexap_core::commands::{
     Command, ConsoleLevel, ConsoleLine, Event, Notice, NoticeLevel, WorkerMessage,
 };
@@ -33,6 +34,8 @@ struct Worker {
     events: Sender<Event>,
     log: AppLog,
     tails: BTreeMap<PathBuf, u64>,
+    connections: ConnectionStore,
+    connections_path: PathBuf,
 }
 
 const MAX_LINES_PER_TICK: usize = 40;
@@ -64,6 +67,7 @@ pub fn run(
     log: AppLog,
     ctx: Context,
 ) {
+    let connections_path = connections::store_path(&paths.data());
     let mut worker = Worker {
         supervisor: Supervisor::new(paths.clone(), settings.clone()),
         settings,
@@ -71,11 +75,15 @@ pub fn run(
         events,
         log,
         tails: BTreeMap::new(),
+        connections: ConnectionStore::default(),
+        connections_path,
     };
 
+    worker.load_connections();
     worker.announce_start();
     worker.emit_settings();
     worker.emit_backups();
+    worker.emit_connections();
     worker.emit_snapshot();
     worker.start_autostart();
 
@@ -102,8 +110,113 @@ pub fn run(
 }
 
 impl Worker {
-    fn announce_start(&mut self) {
-        self.seed_tails();
+    fn load_connections(&mut self) {
+        self.connections = ConnectionStore::load(&self.connections_path);
+        let added = self.connections.detect_local();
+
+        if added > 0 {
+            let _ = self.connections.save(&self.connections_path);
+            self.console_info(format!("{added} servidor(es) local(es) detectado(s)"));
+        }
+
+        self.apply_phpmyadmin_servers();
+    }
+
+    fn save_connections(&mut self) {
+        match self.connections.save(&self.connections_path) {
+            Ok(()) => {}
+            Err(error) => self.console_error(format!("No pude guardar las conexiones: {error}")),
+        }
+
+        self.apply_phpmyadmin_servers();
+        self.emit_connections();
+    }
+
+    fn apply_phpmyadmin_servers(&mut self) {
+        let stack = match self.supervisor.stack() {
+            Some(stack) => stack.clone(),
+            None => return,
+        };
+
+        if let Err(error) = connections::phpmyadmin_block::apply(&stack, &self.connections) {
+            self.console_warn(format!("No pude actualizar phpMyAdmin: {error}"));
+        }
+    }
+
+    fn add_connection(&mut self, connection: Connection) {
+        let stack = match self.supervisor.stack() {
+            Some(stack) => stack.clone(),
+            None => {
+                self.console_error("No hay instalacion detectada para probar la conexion");
+                return;
+            }
+        };
+
+        self.emit(Event::Busy(Some(String::from("Probando conexion"))));
+        let candidate = connection.normalized();
+        let result = connections::probe::probe(&stack, &candidate);
+        self.emit(Event::Busy(None));
+
+        match result {
+            Ok(version) => {
+                let label = candidate.name.clone();
+                let endpoint = candidate.endpoint();
+                self.connections.upsert(candidate);
+                self.save_connections();
+                self.console_ok(format!("Conexion agregada: {label} ({endpoint}, {version})"));
+            }
+            Err(error) => {
+                self.console_error(format!("No pude conectar con esa base: {error}"));
+            }
+        }
+    }
+
+    fn remove_connection(&mut self, id: &str) {
+        if !self.connections.remove(id) {
+            return;
+        }
+
+        self.save_connections();
+        self.console_ok("Conexion eliminada");
+    }
+
+    fn open_connection(&mut self, id: &str) {
+        let stack = match self.supervisor.stack() {
+            Some(stack) => stack.clone(),
+            None => return,
+        };
+
+        let index = match connections::server_index(&self.connections, &stack, id) {
+            Some(index) => index,
+            None => return,
+        };
+
+        let port = self.supervisor.effective_port(ServiceId::Apache);
+        let running = self
+            .supervisor
+            .snapshot()
+            .status(ServiceId::Apache)
+            .map(|status| status.state.is_running())
+            .unwrap_or(false);
+
+        if !running {
+            self.console_warn("Inicia Apache para abrir phpMyAdmin");
+            return;
+        }
+
+        let url = format!("http://127.0.0.1:{port}/phpmyadmin/index.php?server={index}");
+        match platform::open_target(&url) {
+            Ok(()) => self.console_info(format!("Abriendo {url}")),
+            Err(error) => self.console_error(format!("No pude abrir el navegador: {error}")),
+        }
+    }
+
+    fn emit_connections(&mut self) {
+        let connections = self.connections.connections.clone();
+        self.emit(Event::Connections(connections));
+    }
+
+    fn announce_start(&mut self) {        self.seed_tails();
         self.console_info(format!("zeexap {} iniciado", zeexap_core::APP_VERSION));
 
         let stack = match self.supervisor.stack() {
@@ -175,6 +288,23 @@ impl Worker {
             Command::RunRepair => self.with_busy(String::from("Revisando el entorno"), |worker| {
                 worker.run_repair();
             }),
+            Command::AddConnection(connection) => {
+                self.add_connection(*connection);
+                Control::Continue
+            }
+            Command::RemoveConnection(id) => {
+                self.remove_connection(&id);
+                Control::Continue
+            }
+            Command::OpenConnection(id) => {
+                self.open_connection(&id);
+                Control::Continue
+            }
+            Command::RefreshConnections => {
+                self.load_connections();
+                self.emit_connections();
+                Control::Continue
+            }
             Command::OpenPhpMyAdmin => {
                 self.open_phpmyadmin();
                 Control::Continue

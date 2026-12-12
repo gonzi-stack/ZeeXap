@@ -68,6 +68,7 @@ impl ZeexapApp {
             Event::Settings(settings) => self.apply_settings_event(*settings),
             Event::Notice(notice) => self.view.notify(notice),
             Event::Console(line) => self.view.push_console(line),
+            Event::Connections(connections) => self.view.connections = connections,
             Event::Busy(busy) => self.view.busy = busy,
             Event::Finished => {
                 if self.exit_requested {
@@ -116,6 +117,10 @@ impl ZeexapApp {
             }
             Action::PickStackRoot => self.pick_stack_root(),
             Action::ClearConsole => self.view.console.clear(),
+            Action::AddConnection(draft) => self.add_connection(*draft),
+            Action::RemoveConnection(id) => self.bridge.send(Command::RemoveConnection(id)),
+            Action::OpenConnection(id) => self.bridge.send(Command::OpenConnection(id)),
+            Action::RefreshConnections => self.bridge.send(Command::RefreshConnections),
             Action::OpenLogFile(path) => {
                 if let Err(error) = platform::open_target(&path.display().to_string()) {
                     self.view
@@ -131,6 +136,11 @@ impl ZeexapApp {
                 }
             }
         }
+    }
+
+    fn add_connection(&mut self, draft: zeexap_core::connections::Connection) {
+        self.bridge.send(Command::AddConnection(Box::new(draft)));
+        self.view.connection_draft = zeexap_core::connections::Connection::default();
     }
 
     fn save_settings(&mut self) {

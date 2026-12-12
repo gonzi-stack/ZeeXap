@@ -88,6 +88,7 @@ pub fn declares_control_user(stack: &StackLayout) -> bool {
 }
 
 const CONTROL_USER_SCRIPT: &str = r#"<?php
+mysqli_report(MYSQLI_REPORT_OFF);
 $port = (int) $argv[1];
 $schema = $argv[2];
 $link = @new mysqli("127.0.0.1", "root", "", "", $port);

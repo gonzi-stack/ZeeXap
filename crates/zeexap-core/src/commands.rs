@@ -1,6 +1,7 @@
 use std::path::PathBuf;
 
 use crate::backup::BackupInfo;
+use crate::connections::Connection;
 use crate::repair::RepairReport;
 use crate::service::{ServiceId, SupervisorSnapshot};
 use crate::settings::Settings;
@@ -16,6 +17,10 @@ pub enum Command {
     RestoreBackup(PathBuf),
     DeleteBackup(PathBuf),
     RunRepair,
+    AddConnection(Box<Connection>),
+    RemoveConnection(String),
+    OpenConnection(String),
+    RefreshConnections,
     OpenPhpMyAdmin,
     InstallPhpMyAdmin,
     OpenSite,
@@ -103,6 +108,7 @@ impl Notice {
 pub enum Event {
     Snapshot(Box<SupervisorSnapshot>),
     Backups(Vec<BackupInfo>),
+    Connections(Vec<Connection>),
     Repair(Box<RepairReport>),
     Settings(Box<Settings>),
     Notice(Notice),

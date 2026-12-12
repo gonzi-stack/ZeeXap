@@ -33,6 +33,43 @@ pub fn prepare_phpmyadmin(paths: &AppPaths, settings: &Settings) -> i32 {
     }
 }
 
+pub fn probe_connection(settings: &Settings, args: &[String]) -> i32 {
+    let stack = match StackLayout::detect(settings.stack_root.as_deref()) {
+        Some(stack) => stack,
+        None => {
+            println!("no hay instalacion detectada");
+            return 1;
+        }
+    };
+
+    let host = args.first().cloned().unwrap_or_else(|| String::from("127.0.0.1"));
+    let port = args
+        .get(1)
+        .and_then(|value| value.parse::<u16>().ok())
+        .unwrap_or(3306);
+    let user = args.get(2).cloned().unwrap_or_else(|| String::from("root"));
+    let password = args.get(3).cloned().unwrap_or_default();
+
+    let connection = zeexap_core::connections::Connection {
+        host,
+        port,
+        user,
+        password,
+        ..zeexap_core::connections::Connection::default()
+    };
+
+    match zeexap_core::connections::probe::probe(&stack, &connection) {
+        Ok(version) => {
+            println!("conexion correcta, servidor {version}");
+            0
+        }
+        Err(error) => {
+            println!("conexion fallida: {error}");
+            1
+        }
+    }
+}
+
 pub fn run(paths: &AppPaths, settings: &Settings) -> i32 {
     let report = build_report(paths, settings);
     println!("{report}");

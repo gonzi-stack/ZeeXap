@@ -2,6 +2,7 @@ pub mod archive;
 pub mod backup;
 pub mod commands;
 pub mod config;
+pub mod connections;
 pub mod download;
 pub mod error;
 pub mod fsutil;

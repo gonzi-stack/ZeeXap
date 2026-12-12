@@ -67,6 +67,11 @@ fn main() -> eframe::Result<()> {
         std::process::exit(diagnose::prepare_phpmyadmin(&paths, &settings));
     }
 
+    if let Some(position) = arguments.iter().position(|argument| argument == "--probar-conexion") {
+        let rest = arguments[position + 1..].to_vec();
+        std::process::exit(diagnose::probe_connection(&settings, &rest));
+    }
+
     let window_title = format!("zeexap {}", zeexap_core::APP_VERSION);
     let ui_state = paths.data().join("ui");
 

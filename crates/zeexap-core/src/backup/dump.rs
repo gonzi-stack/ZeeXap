@@ -11,6 +11,7 @@ use crate::supervisor::Supervisor;
 use super::DUMP_NAME;
 
 const IMPORT_SCRIPT: &str = r#"<?php
+mysqli_report(MYSQLI_REPORT_OFF);
 $file = $argv[1];
 $port = (int) $argv[2];
 $link = @new mysqli("127.0.0.1", "root", "", "", $port);
