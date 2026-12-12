@@ -12,6 +12,7 @@ Version actual: 0.1.0 (Windows; la base es multiplataforma y compila para Linux)
 - Deteccion de puertos ocupados: si el puerto preferido esta en uso, zeexap busca el siguiente libre y lo muestra en pantalla.
 - Boton phpMyAdmin que abre `http://127.0.0.1:{puerto}/phpmyadmin/` y opcion de descargar la ultima version oficial si no esta instalado.
 - Respaldos automaticos cada X minutos, con politica de retencion, creacion manual y restauracion de cualquier copia anterior.
+- Editor SQL integrado: elegis conexion y base, escribis la consulta (Ctrl+Enter), ves la estructura de tablas y columnas para insertarlas con un clic, resultados en grilla, historial de consultas y exportacion a CSV.
 - Despliegue a un servidor propio: con OpenSSH y tu llave sube la carpeta htdocs, empaqueta las bases marcadas, levanta Docker o Podman con compose, crea las bases e importa las tablas, con un respaldo previo en el servidor y modo simulacion.
 - Conexiones: zeexap detecta sola las bases de datos locales activas y permite agregar servidores remotos indicando solo host, puerto y usuario. Prueba la conexion antes de guardarla y la publica como servidor adicional de phpMyAdmin, sin editar archivos a mano.
 - Los respaldos en caliente usan `mysqldump` sobre las bases de datos del usuario; los respaldos en frio copian el directorio de datos completo.
@@ -67,7 +68,7 @@ cargo run -p zeexap-core --example self_check
 .\zeexap.exe --diagnostico
 ```
 
-Otros modos de linea de comandos: `--probar-conexion host puerto usuario [clave]`, `--preparar-phpmyadmin` y `--plan-despliegue`.
+Otros modos de linea de comandos: `--ejecutar-sql "SELECT ..." [base]`, `--probar-conexion host puerto usuario [clave]`, `--preparar-phpmyadmin` y `--plan-despliegue`.
 
 Escribe en `%APPDATA%\zeexap\logs\diagnostico.txt` la pila detectada, las rutas de cada binario, el `my.ini` de la pila, el directorio de datos, el `my.ini` generado y los valores efectivos de `datadir`, puerto y ajustes de InnoDB. No arranca ni modifica ningun servicio.
 

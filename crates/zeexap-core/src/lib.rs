@@ -19,6 +19,7 @@ pub mod schedule;
 pub mod schemas;
 pub mod service;
 pub mod settings;
+pub mod sql;
 pub mod state;
 pub mod supervisor;
 

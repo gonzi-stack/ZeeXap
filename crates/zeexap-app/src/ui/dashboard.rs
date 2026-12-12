@@ -1,7 +1,7 @@
 use eframe::egui::{self, RichText};
 use zeexap_core::service::{ServiceId, ServiceState};
 
-use crate::state::{Action, AppView, Tab};
+use crate::state::{Action, AppView};
 use crate::theme;
 use crate::ui::widgets;
 
@@ -11,7 +11,6 @@ pub fn draw(ui: &mut egui::Ui, view: &mut AppView, actions: &mut Vec<Action>) {
         ui.add_space(10.0);
     }
 
-    more_options(ui, actions);
 }
 
 fn service_row(ui: &mut egui::Ui, view: &AppView, id: ServiceId, actions: &mut Vec<Action>) {
@@ -84,29 +83,4 @@ fn short(reason: &str) -> String {
     text
 }
 
-fn more_options(ui: &mut egui::Ui, actions: &mut Vec<Action>) {
-    ui.add_space(2.0);
-    widgets::field_label(ui, "Mas opciones");
 
-    ui.horizontal_wrapped(|ui| {
-        if widgets::secondary_button(ui, "Respaldos").clicked() {
-            actions.push(Action::SwitchTab(Tab::Backups));
-        }
-
-        if widgets::secondary_button(ui, "Reparacion").clicked() {
-            actions.push(Action::SwitchTab(Tab::Repair));
-        }
-
-        if widgets::secondary_button(ui, "Conexiones").clicked() {
-            actions.push(Action::SwitchTab(Tab::Connections));
-        }
-
-        if widgets::secondary_button(ui, "Despliegue").clicked() {
-            actions.push(Action::SwitchTab(Tab::Deploy));
-        }
-
-        if widgets::secondary_button(ui, "Ajustes").clicked() {
-            actions.push(Action::SwitchTab(Tab::Settings));
-        }
-    });
-}

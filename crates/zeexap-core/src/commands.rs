@@ -3,6 +3,7 @@ use std::path::PathBuf;
 use crate::backup::BackupInfo;
 use crate::connections::Connection;
 use crate::deploy::Profile;
+use crate::sql::{QueryResult, SchemaInfo};
 use crate::repair::RepairReport;
 use crate::service::{ServiceId, SupervisorSnapshot};
 use crate::settings::Settings;
@@ -25,6 +26,8 @@ pub enum Command {
     SaveDeployProfile(Box<Profile>),
     TestDeploy(Box<DeployRequest>),
     Deploy(Box<DeployRequest>),
+    RunSql(Box<SqlRequest>),
+    LoadSqlSchema(Box<SqlRequest>),
     OpenPhpMyAdmin,
     InstallPhpMyAdmin,
     OpenSite,
@@ -114,12 +117,23 @@ pub enum Event {
     Backups(Vec<BackupInfo>),
     Connections(Vec<Connection>),
     DeployProfile(Box<Profile>),
+    SqlResult(Box<QueryResult>),
+    SqlSchema(Box<SchemaInfo>),
     Repair(Box<RepairReport>),
     Settings(Box<Settings>),
     Notice(Notice),
     Console(ConsoleLine),
     Busy(Option<String>),
     Finished,
+}
+
+#[derive(Clone, Debug)]
+pub struct SqlRequest {
+    pub connection_id: String,
+    pub database: String,
+    pub sql: String,
+    pub password: String,
+    pub limit: usize,
 }
 
 #[derive(Clone, Debug)]

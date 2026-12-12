@@ -18,10 +18,21 @@ pub enum Tab {
     Settings,
     Connections,
     Deploy,
+    Sql,
 }
 
 impl Tab {
-    pub const NAV: [Tab; 3] = [Tab::Dashboard, Tab::Console, Tab::Logs];
+    pub const NAV: [Tab; 9] = [
+        Tab::Dashboard,
+        Tab::Console,
+        Tab::Sql,
+        Tab::Logs,
+        Tab::Backups,
+        Tab::Repair,
+        Tab::Connections,
+        Tab::Deploy,
+        Tab::Settings,
+    ];
 
     pub fn label(self) -> &'static str {
         match self {
@@ -33,6 +44,7 @@ impl Tab {
             Self::Settings => "Ajustes",
             Self::Connections => "Conexiones",
             Self::Deploy => "Despliegue",
+            Self::Sql => "Editor SQL",
         }
     }
 
@@ -46,6 +58,7 @@ impl Tab {
             Self::Settings => "Rutas, puertos y comportamiento",
             Self::Connections => "Bases de datos locales y remotas",
             Self::Deploy => "Sube tu proyecto a un servidor con Docker o Podman",
+            Self::Sql => "Consulta tus bases de datos sin salir de zeexap",
         }
     }
 }
@@ -85,6 +98,9 @@ pub enum Action {
     TestDeploy,
     RunDeploy,
     PickSshKey,
+    RunSql,
+    RefreshSqlSchema,
+    ExportSqlCsv,
     RequestConfirm(Confirm),
     CancelConfirm,
     ConfirmAccept,
@@ -113,6 +129,13 @@ pub struct AppView {
     pub deploy_profile: zeexap_core::deploy::Profile,
     pub deploy_password: String,
     pub deploy_simulate: bool,
+    pub sql_text: String,
+    pub sql_database: String,
+    pub sql_password: String,
+    pub sql_connection_id: Option<String>,
+    pub sql_result: Option<zeexap_core::sql::QueryResult>,
+    pub sql_schema: Option<zeexap_core::sql::SchemaInfo>,
+    pub sql_history: Vec<String>,
 }
 
 impl AppView {
@@ -134,6 +157,13 @@ impl AppView {
             deploy_profile: zeexap_core::deploy::Profile::default(),
             deploy_password: String::new(),
             deploy_simulate: false,
+            sql_text: String::new(),
+            sql_database: String::new(),
+            sql_password: String::new(),
+            sql_connection_id: None,
+            sql_result: None,
+            sql_schema: None,
+            sql_history: Vec::new(),
         }
     }
 

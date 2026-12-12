@@ -70,6 +70,62 @@ pub fn probe_connection(settings: &Settings, args: &[String]) -> i32 {
     }
 }
 
+pub fn run_sql(paths: &AppPaths, settings: &Settings, args: &[String]) -> i32 {
+    let stack = match StackLayout::detect(settings.stack_root.as_deref()) {
+        Some(stack) => stack,
+        None => {
+            println!("no hay instalacion detectada");
+            return 1;
+        }
+    };
+
+    let mut store = zeexap_core::connections::ConnectionStore::load(
+        &zeexap_core::connections::store_path(&paths.data()),
+    );
+    store.detect_local();
+
+    let connection = match store
+        .connections
+        .iter()
+        .find(|entry| entry.detected && entry.enabled)
+        .cloned()
+    {
+        Some(connection) => connection,
+        None => {
+            println!("no hay conexiones detectadas");
+            return 1;
+        }
+    };
+
+    let sql = match args.first() {
+        Some(sql) => sql.clone(),
+        None => String::from("SELECT VERSION()"),
+    };
+    let database = args.get(1).cloned().unwrap_or_default();
+    let password = args.get(2).cloned().unwrap_or_default();
+
+    match zeexap_core::sql::execute(&stack, &connection, &password, &database, &sql, 50) {
+        Ok(result) => {
+            println!("{}", result.summary());
+            for column in &result.columns {
+                print!("{column}\t");
+            }
+            println!();
+            for row in &result.rows {
+                for cell in row {
+                    print!("{cell}\t");
+                }
+                println!();
+            }
+            0
+        }
+        Err(error) => {
+            println!("error: {error}");
+            1
+        }
+    }
+}
+
 pub fn deploy_plan(paths: &AppPaths) -> i32 {
     let profile = zeexap_core::deploy::load(&zeexap_core::deploy::store_path(&paths.data()));
 

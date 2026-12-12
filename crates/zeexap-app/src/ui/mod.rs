@@ -8,6 +8,7 @@ pub mod modals;
 pub mod nav;
 pub mod repair;
 pub mod settings;
+pub mod sql;
 pub mod widgets;
 
 use eframe::egui::{self, RichText};
@@ -68,6 +69,7 @@ fn body(ui: &mut egui::Ui, view: &mut AppView, actions: &mut Vec<Action>) {
                 Tab::Settings => settings::draw(ui, view, actions),
                 Tab::Connections => connections::draw(ui, view, actions),
                 Tab::Deploy => deploy::draw(ui, view, actions),
+                Tab::Sql => sql::draw(ui, view, actions),
             }
         });
 }

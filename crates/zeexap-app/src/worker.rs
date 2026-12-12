@@ -9,7 +9,8 @@ use zeexap_core::backup;
 use zeexap_core::connections::{self, Connection, ConnectionStore};
 use zeexap_core::deploy::{self, Profile};
 use zeexap_core::commands::{
-    Command, ConsoleLevel, ConsoleLine, DeployRequest, Event, Notice, NoticeLevel, WorkerMessage,
+    Command, ConsoleLevel, ConsoleLine, DeployRequest, Event, Notice, NoticeLevel, SqlRequest,
+    WorkerMessage,
 };
 use zeexap_core::layout::AppPaths;
 use zeexap_core::logging::AppLog;
@@ -46,6 +47,14 @@ const MAX_LINES_PER_TICK: usize = 40;
 struct LogSource {
     id: ServiceId,
     path: PathBuf,
+}
+
+fn effective_password(connection: &Connection, provided: &str) -> String {
+    if !connection.password.is_empty() {
+        return connection.password.clone();
+    }
+
+    provided.to_string()
 }
 
 fn runtime_level(line: &str) -> ConsoleLevel {
@@ -300,6 +309,74 @@ impl Worker {
         self.emit(Event::DeployProfile(Box::new(profile)));
     }
 
+    fn connection_for(&self, id: &str) -> Option<Connection> {
+        self.connections.find(id).cloned()
+    }
+
+    fn run_sql(&mut self, request: SqlRequest) {
+        let stack = match self.supervisor.stack() {
+            Some(stack) => stack.clone(),
+            None => {
+                self.console_error("No hay instalacion detectada");
+                return;
+            }
+        };
+
+        let connection = match self.connection_for(&request.connection_id) {
+            Some(connection) => connection,
+            None => {
+                self.console_error("Esa conexion ya no existe");
+                return;
+            }
+        };
+
+        let password = effective_password(&connection, &request.password);
+        let result = zeexap_core::sql::execute(
+            &stack,
+            &connection,
+            &password,
+            &request.database,
+            &request.sql,
+            request.limit,
+        );
+
+        match result {
+            Ok(result) => {
+                self.console_ok(format!(
+                    "Consulta en {}: {}",
+                    connection.name,
+                    result.summary()
+                ));
+                self.emit(Event::SqlResult(Box::new(result)));
+            }
+            Err(error) => {
+                self.console_error(format!("Error de SQL: {error}"));
+                self.emit(Event::SqlResult(Box::new(zeexap_core::sql::QueryResult {
+                    message: error.to_string(),
+                    ..zeexap_core::sql::QueryResult::default()
+                })));
+            }
+        }
+    }
+
+    fn load_sql_schema(&mut self, request: SqlRequest) {
+        let stack = match self.supervisor.stack() {
+            Some(stack) => stack.clone(),
+            None => return,
+        };
+
+        let connection = match self.connection_for(&request.connection_id) {
+            Some(connection) => connection,
+            None => return,
+        };
+
+        let password = effective_password(&connection, &request.password);
+        match zeexap_core::sql::schema(&stack, &connection, &password, &request.database) {
+            Ok(schema) => self.emit(Event::SqlSchema(Box::new(schema))),
+            Err(error) => self.console_warn(format!("No pude leer la estructura: {error}")),
+        }
+    }
+
     fn announce_start(&mut self) {        self.seed_tails();
         self.console_info(format!("zeexap {} iniciado", zeexap_core::APP_VERSION));
 
@@ -396,6 +473,16 @@ impl Worker {
             Command::TestDeploy(request) => {
                 self.with_busy(String::from("Probando el servidor"), |worker| {
                     worker.test_deploy(*request);
+                })
+            }
+            Command::RunSql(request) => {
+                self.with_busy(String::from("Ejecutando consulta"), |worker| {
+                    worker.run_sql(*request);
+                })
+            }
+            Command::LoadSqlSchema(request) => {
+                self.with_busy(String::from("Leyendo la estructura"), |worker| {
+                    worker.load_sql_schema(*request);
                 })
             }
             Command::Deploy(request) => {
